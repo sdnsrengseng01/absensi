@@ -5,6 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Daftar Hadir Sekolah</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @media print {
+      .no-print { display: none !important; }
+      body { background: white !important; }
+      #printHeader { display: block !important; }
+    }
+  </style>
 </head>
 <body class="bg-slate-100 min-h-screen font-sans text-slate-800">
 
@@ -17,11 +24,11 @@
       <form id="loginForm" class="space-y-4">
         <div>
           <label class="block text-sm font-medium mb-1">Username</label>
-          <input type="text" id="username" required class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="Contoh: budi">
+          <input type="text" id="username" required class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
         </div>
         <div>
           <label class="block text-sm font-medium mb-1">Password</label>
-          <input type="password" id="password" required class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="••••••">
+          <input type="password" id="password" required class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
         </div>
         <button type="submit" id="btnLogin" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2.5 rounded-lg transition">Masuk</button>
       </form>
@@ -29,10 +36,10 @@
     </div>
   </div>
 
-  <!-- HALAMAN UTAMA (DASHBOARD ABSENSI) -->
+  <!-- HALAMAN UTAMA -->
   <div id="appSection" class="hidden max-w-4xl mx-auto p-4 pb-20">
     <!-- Header -->
-    <div class="bg-white p-4 rounded-xl shadow-sm mb-4 flex justify-between items-center">
+    <div class="bg-white p-4 rounded-xl shadow-sm mb-4 flex justify-between items-center no-print">
       <div>
         <h2 id="userName" class="font-bold text-lg text-blue-700">Nama Guru</h2>
         <p id="userRole" class="text-xs text-slate-500">Role • Mapel</p>
@@ -40,42 +47,99 @@
       <button onclick="logout()" class="text-sm bg-red-50 text-red-600 px-3 py-1.5 rounded-lg font-medium hover:bg-red-100">Keluar</button>
     </div>
 
-    <!-- Filter Kelas & Tanggal -->
-    <div class="bg-white p-4 rounded-xl shadow-sm mb-4 grid grid-cols-1 md:grid-cols-3 gap-3">
-      <div>
-        <label class="block text-xs font-semibold text-slate-500 mb-1">Tanggal</label>
-        <input type="date" id="tglAbsen" class="w-full border rounded-lg px-3 py-2 text-sm">
+    <!-- Navigasi Tab -->
+    <div class="flex gap-2 mb-4 no-print">
+      <button onclick="switchTab('input')" id="tabInput" class="flex-1 py-2.5 rounded-xl font-semibold text-sm bg-blue-600 text-white shadow-sm">Input Absensi</button>
+      <button onclick="switchTab('rekap')" id="tabRekap" class="flex-1 py-2.5 rounded-xl font-semibold text-sm bg-white text-slate-600 border hover:bg-slate-50">Rekap Bulanan</button>
+    </div>
+
+    <!-- ================= TAB 1: INPUT ABSENSI ================= -->
+    <div id="viewInput">
+      <div class="bg-white p-4 rounded-xl shadow-sm mb-4 grid grid-cols-1 md:grid-cols-3 gap-3">
+        <div>
+          <label class="block text-xs font-semibold text-slate-500 mb-1">Tanggal</label>
+          <input type="date" id="tglAbsen" class="w-full border rounded-lg px-3 py-2 text-sm">
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-500 mb-1">Pilih Kelas</label>
+          <select id="pilihKelas" class="w-full border rounded-lg px-3 py-2 text-sm bg-white"></select>
+        </div>
+        <div class="flex items-end">
+          <button onclick="loadSiswa()" class="w-full bg-slate-800 hover:bg-slate-900 text-white py-2 rounded-lg text-sm font-medium">Tampilkan Siswa</button>
+        </div>
       </div>
-      <div>
-        <label class="block text-xs font-semibold text-slate-500 mb-1">Pilih Kelas</label>
-        <select id="pilihKelas" class="w-full border rounded-lg px-3 py-2 text-sm bg-white"></select>
+
+      <div id="editBadge" class="hidden bg-amber-50 border border-amber-200 text-amber-800 text-xs px-4 py-2 rounded-lg mb-4">
+        ℹ️ Data absensi untuk tanggal & kelas ini sudah ada. Menyimpan ulang akan memperbarui data sebelumnya.
       </div>
-      <div class="flex items-end">
-        <button onclick="loadSiswa()" class="w-full bg-slate-800 hover:bg-slate-900 text-white py-2 rounded-lg text-sm font-medium">Tampilkan Siswa</button>
+
+      <div id="siswaContainer" class="bg-white rounded-xl shadow-sm overflow-hidden hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-sm">
+            <thead class="bg-slate-50 border-b text-slate-600">
+              <tr>
+                <th class="p-3">Siswa</th>
+                <th class="p-3 text-center">Kehadiran (H / S / I / A)</th>
+                <th class="p-3">Keterangan</th>
+              </tr>
+            </thead>
+            <tbody id="siswaList" class="divide-y"></tbody>
+          </table>
+        </div>
+        <div class="p-4 bg-slate-50 border-t flex justify-end">
+          <button onclick="simpanAbsensi()" id="btnSimpan" class="bg-green-600 hover:bg-green-700 text-white font-semibold px-6 py-2.5 rounded-lg shadow-sm transition">Simpan Absensi</button>
+        </div>
       </div>
     </div>
 
-    <!-- Status Edit Badge -->
-    <div id="editBadge" class="hidden bg-amber-50 border border-amber-200 text-amber-800 text-xs px-4 py-2 rounded-lg mb-4">
-      ℹ️ Data absensi untuk tanggal & kelas ini sudah ada. Menyimpan ulang akan memperbarui data sebelumnya.
-    </div>
-
-    <!-- Daftar Siswa -->
-    <div id="siswaContainer" class="bg-white rounded-xl shadow-sm overflow-hidden hidden">
-      <div class="overflow-x-auto">
-        <table class="w-full text-left text-sm">
-          <thead class="bg-slate-50 border-b text-slate-600">
-            <tr>
-              <th class="p-3">Siswa</th>
-              <th class="p-3 text-center">Kehadiran (H / S / I / A)</th>
-              <th class="p-3">Keterangan</th>
-            </tr>
-          </thead>
-          <tbody id="siswaList" class="divide-y"></tbody>
-        </table>
+    <!-- ================= TAB 2: REKAP BULANAN ================= -->
+    <div id="viewRekap" class="hidden">
+      <div class="bg-white p-4 rounded-xl shadow-sm mb-4 grid grid-cols-1 md:grid-cols-3 gap-3 no-print">
+        <div>
+          <label class="block text-xs font-semibold text-slate-500 mb-1">Pilih Bulan</label>
+          <input type="month" id="rekapBulan" class="w-full border rounded-lg px-3 py-2 text-sm">
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-500 mb-1">Pilih Kelas</label>
+          <select id="rekapKelas" class="w-full border rounded-lg px-3 py-2 text-sm bg-white"></select>
+        </div>
+        <div class="flex items-end">
+          <button onclick="loadRekap()" class="w-full bg-blue-600 hover:bg-blue-700 text-white py-2 rounded-lg text-sm font-medium">Tampilkan Rekap</button>
+        </div>
       </div>
-      <div class="p-4 bg-slate-50 border-t flex justify-end">
-        <button onclick="simpanAbsensi()" id="btnSimpan" class="bg-green-600 hover:bg-green-700 text-white font-semibold px-6 py-2.5 rounded-lg shadow-sm transition">Simpan Absensi</button>
+
+      <!-- Kop Khusus Cetak -->
+      <div id="printHeader" class="hidden mb-4 text-center border-b pb-3">
+        <h2 class="text-lg font-bold">REKAPITULASI KEHADIRAN SISWA</h2>
+        <p id="printSubTitle" class="text-sm text-slate-600"></p>
+      </div>
+
+      <div id="rekapContainer" class="bg-white rounded-xl shadow-sm overflow-hidden hidden">
+        <div class="p-3 bg-slate-50 border-b flex justify-between items-center no-print">
+          <span class="text-xs font-semibold text-slate-600">Hasil Rekapitulasi</span>
+          <div class="flex gap-2">
+            <button onclick="exportExcel()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium px-3 py-1.5 rounded-lg">Export Excel</button>
+            <button onclick="window.print()" class="bg-slate-700 hover:bg-slate-800 text-white text-xs font-medium px-3 py-1.5 rounded-lg">Cetak / PDF</button>
+          </div>
+        </div>
+        <div class="overflow-x-auto">
+          <table id="tabelRekap" class="w-full text-left text-sm">
+            <thead class="bg-slate-50 border-b text-slate-600">
+              <tr>
+                <th class="p-3">No</th>
+                <th class="p-3">NIS</th>
+                <th class="p-3">Nama Siswa</th>
+                <th class="p-3 text-center">L/P</th>
+                <th class="p-3 text-center text-green-700">H</th>
+                <th class="p-3 text-center text-amber-600">S</th>
+                <th class="p-3 text-center text-blue-600">I</th>
+                <th class="p-3 text-center text-red-600">A</th>
+                <th class="p-3 text-center">% Hadir</th>
+              </tr>
+            </thead>
+            <tbody id="rekapList" class="divide-y"></tbody>
+          </table>
+        </div>
       </div>
     </div>
   </div>
@@ -86,9 +150,12 @@
 
     let currentUser = null;
     let currentSiswa = [];
+    let currentRekap = [];
 
-    // Set default tanggal hari ini
-    document.getElementById("tglAbsen").valueAsDate = new Date();
+    // Set default tanggal & bulan hari ini
+    const today = new Date();
+    document.getElementById("tglAbsen").valueAsDate = today;
+    document.getElementById("rekapBulan").value = today.toISOString().slice(0, 7);
 
     // Handle Login
     document.getElementById("loginForm").addEventListener("submit", async (e) => {
@@ -129,21 +196,30 @@
       document.getElementById("userName").innerText = currentUser.nama;
       document.getElementById("userRole").innerText = `${currentUser.role.replace("_", " ")} • Mapel: ${currentUser.mapel}`;
 
-      const selectKelas = document.getElementById("pilihKelas");
-      selectKelas.innerHTML = "";
-      currentUser.kelas_ampuan.forEach(k => {
-        selectKelas.innerHTML += `<option value="${k}">Kelas ${k}</option>`;
-      });
+      const optionsHtml = currentUser.kelas_ampuan.map(k => `<option value="${k}">Kelas ${k}</option>`).join("");
+      document.getElementById("pilihKelas").innerHTML = optionsHtml;
+      document.getElementById("rekapKelas").innerHTML = optionsHtml;
       loadSiswa();
+    }
+
+    function switchTab(tab) {
+      const isInput = tab === "input";
+      document.getElementById("viewInput").classList.toggle("hidden", !isInput);
+      document.getElementById("viewRekap").classList.toggle("hidden", isInput);
+
+      document.getElementById("tabInput").className = isInput
+        ? "flex-1 py-2.5 rounded-xl font-semibold text-sm bg-blue-600 text-white shadow-sm"
+        : "flex-1 py-2.5 rounded-xl font-semibold text-sm bg-white text-slate-600 border hover:bg-slate-50";
+      document.getElementById("tabRekap").className = !isInput
+        ? "flex-1 py-2.5 rounded-xl font-semibold text-sm bg-blue-600 text-white shadow-sm"
+        : "flex-1 py-2.5 rounded-xl font-semibold text-sm bg-white text-slate-600 border hover:bg-slate-50";
     }
 
     async function loadSiswa() {
       const kelas = document.getElementById("pilihKelas").value;
       const tanggal = document.getElementById("tglAbsen").value;
       const tbody = document.getElementById("siswaList");
-      const container = document.getElementById("siswaContainer");
-
-      container.classList.remove("hidden");
+      document.getElementById("siswaContainer").classList.remove("hidden");
       tbody.innerHTML = `<tr><td colspan="3" class="p-6 text-center text-slate-400">Memuat data siswa...</td></tr>`;
 
       const res = await fetch(GAS_URL, {
@@ -214,6 +290,56 @@
       } finally {
         btn.disabled = false; btn.innerText = "Simpan Absensi";
       }
+    }
+
+    async function loadRekap() {
+      const kelas = document.getElementById("rekapKelas").value;
+      const bulan = document.getElementById("rekapBulan").value;
+      const tbody = document.getElementById("rekapList");
+      document.getElementById("rekapContainer").classList.remove("hidden");
+      document.getElementById("printSubTitle").innerText = `Kelas: ${kelas} | Bulan: ${bulan} | Mapel: ${currentUser.mapel}`;
+      tbody.innerHTML = `<tr><td colspan="9" class="p-6 text-center text-slate-400">Menghitung rekap...</td></tr>`;
+
+      const res = await fetch(GAS_URL, {
+        method: "POST",
+        body: JSON.stringify({ action: "getRekap", kelas, bulan, mapel: currentUser.mapel })
+      });
+      const result = await res.json();
+      currentRekap = result.data || [];
+
+      if (currentRekap.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="9" class="p-6 text-center text-slate-400">Tidak ada data siswa.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = currentRekap.map((r, i) => `
+        <tr class="hover:bg-slate-50">
+          <td class="p-3 text-slate-500">${i + 1}</td>
+          <td class="p-3 text-slate-500">${r.nis}</td>
+          <td class="p-3 font-medium">${r.nama}</td>
+          <td class="p-3 text-center">${r.lp}</td>
+          <td class="p-3 text-center font-semibold text-green-700">${r.H}</td>
+          <td class="p-3 text-center font-semibold text-amber-600">${r.S}</td>
+          <td class="p-3 text-center font-semibold text-blue-600">${r.I}</td>
+          <td class="p-3 text-center font-semibold text-red-600">${r.A}</td>
+          <td class="p-3 text-center font-bold">${r.persen}%</td>
+        </tr>
+      `).join("");
+    }
+
+    function exportExcel() {
+      const kelas = document.getElementById("rekapKelas").value;
+      const bulan = document.getElementById("rekapBulan").value;
+      let csv = "No,NIS,Nama Siswa,L/P,Hadir,Sakit,Izin,Alpa,Persentase\n";
+      currentRekap.forEach((r, i) => {
+        csv += `${i + 1},"${r.nis}","${r.nama}",${r.lp},${r.H},${r.S},${r.I},${r.A},${r.persen}%\n`;
+      });
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `Rekap_Absensi_Kelas_${kelas}_${bulan}.csv`;
+      a.click();
     }
 
     function logout() {
