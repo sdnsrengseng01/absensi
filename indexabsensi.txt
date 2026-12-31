@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Daftar Hadir Sekolah</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-100 min-h-screen font-sans text-slate-800">
+
+  <!-- HALAMAN LOGIN -->
+  <div id="loginSection" class="flex items-center justify-center min-h-screen p-4">
+    <div class="bg-white p-8 rounded-2xl shadow-lg w-full max-w-sm">
+      <h1 class="text-2xl font-bold text-center text-blue-700 mb-1">E-Absensi Sekolah</h1>
+      <p class="text-sm text-center text-slate-500 mb-6">Silakan masuk menggunakan akun guru/admin</p>
+      
+      <form id="loginForm" class="space-y-4">
+        <div>
+          <label class="block text-sm font-medium mb-1">Username</label>
+          <input type="text" id="username" required class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="Contoh: budi">
+        </div>
+        <div>
+          <label class="block text-sm font-medium mb-1">Password</label>
+          <input type="password" id="password" required class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="••••••">
+        </div>
+        <button type="submit" id="btnLogin" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2.5 rounded-lg transition">Masuk</button>
+      </form>
+      <p id="loginError" class="text-red-500 text-sm text-center mt-3 hidden"></p>
+    </div>
+  </div>
+
+  <!-- HALAMAN UTAMA (DASHBOARD ABSENSI) -->
+  <div id="appSection" class="hidden max-w-4xl mx-auto p-4 pb-20">
+    <!-- Header -->
+    <div class="bg-white p-4 rounded-xl shadow-sm mb-4 flex justify-between items-center">
+      <div>
+        <h2 id="userName" class="font-bold text-lg text-blue-700">Nama Guru</h2>
+        <p id="userRole" class="text-xs text-slate-500">Role • Mapel</p>
+      </div>
+      <button onclick="logout()" class="text-sm bg-red-50 text-red-600 px-3 py-1.5 rounded-lg font-medium hover:bg-red-100">Keluar</button>
+    </div>
+
+    <!-- Filter Kelas & Tanggal -->
+    <div class="bg-white p-4 rounded-xl shadow-sm mb-4 grid grid-cols-1 md:grid-cols-3 gap-3">
+      <div>
+        <label class="block text-xs font-semibold text-slate-500 mb-1">Tanggal</label>
+        <input type="date" id="tglAbsen" class="w-full border rounded-lg px-3 py-2 text-sm">
+      </div>
+      <div>
+        <label class="block text-xs font-semibold text-slate-500 mb-1">Pilih Kelas</label>
+        <select id="pilihKelas" class="w-full border rounded-lg px-3 py-2 text-sm bg-white"></select>
+      </div>
+      <div class="flex items-end">
+        <button onclick="loadSiswa()" class="w-full bg-slate-800 hover:bg-slate-900 text-white py-2 rounded-lg text-sm font-medium">Tampilkan Siswa</button>
+      </div>
+    </div>
+
+    <!-- Status Edit Badge -->
+    <div id="editBadge" class="hidden bg-amber-50 border border-amber-200 text-amber-800 text-xs px-4 py-2 rounded-lg mb-4">
+      ℹ️ Data absensi untuk tanggal & kelas ini sudah ada. Menyimpan ulang akan memperbarui data sebelumnya.
+    </div>
+
+    <!-- Daftar Siswa -->
+    <div id="siswaContainer" class="bg-white rounded-xl shadow-sm overflow-hidden hidden">
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-sm">
+          <thead class="bg-slate-50 border-b text-slate-600">
+            <tr>
+              <th class="p-3">Siswa</th>
+              <th class="p-3 text-center">Kehadiran (H / S / I / A)</th>
+              <th class="p-3">Keterangan</th>
+            </tr>
+          </thead>
+          <tbody id="siswaList" class="divide-y"></tbody>
+        </table>
+      </div>
+      <div class="p-4 bg-slate-50 border-t flex justify-end">
+        <button onclick="simpanAbsensi()" id="btnSimpan" class="bg-green-600 hover:bg-green-700 text-white font-semibold px-6 py-2.5 rounded-lg shadow-sm transition">Simpan Absensi</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // GANTI URL DI BAWAH INI DENGAN URL WEB APP GOOGLE APPS SCRIPT ANDA
+    const GAS_URL = "TEMPEL_URL_WEB_APP_GAS_DISINI";
+
+    let currentUser = null;
+    let currentSiswa = [];
+
+    // Set default tanggal hari ini
+    document.getElementById("tglAbsen").valueAsDate = new Date();
+
+    // Handle Login
+    document.getElementById("loginForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById("btnLogin");
+      const errEl = document.getElementById("loginError");
+      btn.disabled = true; btn.innerText = "Memproses..."; errEl.classList.add("hidden");
+
+      try {
+        const res = await fetch(GAS_URL, {
+          method: "POST",
+          body: JSON.stringify({
+            action: "login",
+            username: document.getElementById("username").value,
+            password: document.getElementById("password").value
+          })
+        });
+        const data = await res.json();
+
+        if (data.status === "success") {
+          currentUser = data.user;
+          initDashboard();
+        } else {
+          errEl.innerText = data.message;
+          errEl.classList.remove("hidden");
+        }
+      } catch (err) {
+        errEl.innerText = "Gagal terhubung ke server GAS. Pastikan URL benar.";
+        errEl.classList.remove("hidden");
+      } finally {
+        btn.disabled = false; btn.innerText = "Masuk";
+      }
+    });
+
+    function initDashboard() {
+      document.getElementById("loginSection").classList.add("hidden");
+      document.getElementById("appSection").classList.remove("hidden");
+      document.getElementById("userName").innerText = currentUser.nama;
+      document.getElementById("userRole").innerText = `${currentUser.role.replace("_", " ")} • Mapel: ${currentUser.mapel}`;
+
+      const selectKelas = document.getElementById("pilihKelas");
+      selectKelas.innerHTML = "";
+      currentUser.kelas_ampuan.forEach(k => {
+        selectKelas.innerHTML += `<option value="${k}">Kelas ${k}</option>`;
+      });
+      loadSiswa();
+    }
+
+    async function loadSiswa() {
+      const kelas = document.getElementById("pilihKelas").value;
+      const tanggal = document.getElementById("tglAbsen").value;
+      const tbody = document.getElementById("siswaList");
+      const container = document.getElementById("siswaContainer");
+
+      container.classList.remove("hidden");
+      tbody.innerHTML = `<tr><td colspan="3" class="p-6 text-center text-slate-400">Memuat data siswa...</td></tr>`;
+
+      const res = await fetch(GAS_URL, {
+        method: "POST",
+        body: JSON.stringify({ action: "getSiswa", kelas, tanggal, mapel: currentUser.mapel })
+      });
+      const result = await res.json();
+      currentSiswa = result.data || [];
+
+      document.getElementById("editBadge").classList.toggle("hidden", !result.isEdit);
+
+      if (currentSiswa.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="3" class="p-6 text-center text-slate-400">Tidak ada siswa aktif di kelas ini.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = currentSiswa.map((s, idx) => `
+        <tr class="hover:bg-slate-50">
+          <td class="p-3">
+            <div class="font-medium text-slate-800">${s.nama}</div>
+            <div class="text-xs text-slate-400">${s.nis} • ${s.lp}</div>
+          </td>
+          <td class="p-3">
+            <div class="flex justify-center gap-2">
+              ${["H", "S", "I", "A"].map(st => `
+                <label class="cursor-pointer">
+                  <input type="radio" name="st_${idx}" value="${st}" ${s.status === st ? "checked" : ""} class="peer sr-only">
+                  <span class="px-2.5 py-1 rounded-md text-xs font-bold border border-slate-200 peer-checked:bg-blue-600 peer-checked:text-white peer-checked:border-blue-600">${st}</span>
+                </label>
+              `).join("")}
+            </div>
+          </td>
+          <td class="p-3">
+            <input type="text" id="ket_${idx}" value="${s.ket}" placeholder="Opsional..." class="w-full border rounded px-2 py-1 text-xs">
+          </td>
+        </tr>
+      `).join("");
+    }
+
+    async function simpanAbsensi() {
+      const btn = document.getElementById("btnSimpan");
+      btn.disabled = true; btn.innerText = "Menyimpan...";
+
+      const records = currentSiswa.map((s, idx) => ({
+        nis: s.nis,
+        nama: s.nama,
+        status: document.querySelector(`input[name="st_${idx}"]:checked`).value,
+        ket: document.getElementById(`ket_${idx}`).value
+      }));
+
+      try {
+        const res = await fetch(GAS_URL, {
+          method: "POST",
+          body: JSON.stringify({
+            action: "simpanAbsensi",
+            tanggal: document.getElementById("tglAbsen").value,
+            kelas: document.getElementById("pilihKelas").value,
+            mapel: currentUser.mapel,
+            id_guru: currentUser.id_guru,
+            records
+          })
+        });
+        const result = await res.json();
+        alert(result.message);
+        document.getElementById("editBadge").classList.remove("hidden");
+      } catch (err) {
+        alert("Gagal menyimpan absensi.");
+      } finally {
+        btn.disabled = false; btn.innerText = "Simpan Absensi";
+      }
+    }
+
+    function logout() {
+      currentUser = null;
+      document.getElementById("appSection").classList.add("hidden");
+      document.getElementById("loginSection").classList.remove("hidden");
+      document.getElementById("password").value = "";
+    }
+  </script>
+</body>
+</html>
