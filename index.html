@@ -146,16 +146,57 @@
 
   <script>
     // GANTI URL DI BAWAH INI DENGAN URL WEB APP GOOGLE APPS SCRIPT ANDA
-    const GAS_URL = "https://script.google.com/macros/s/AKfycbyw8z05bjjRRg1Ug4AyKbgEA6D6-nPeuV2e4V4yxQTxFvG06NemKcXrmatF4H1kpuJR/exec";
+    const GAS_URL = "TEMPEL_URL_WEB_APP_GAS_DISINI";
+
+    // Kunci penyimpanan di localStorage
+    const STORAGE_KEYS = {
+      user: "absensi_user",
+      tab: "absensi_active_tab",
+      tgl: "absensi_tgl",
+      bulan: "absensi_bulan",
+      kelasInput: "absensi_kelas_input",
+      kelasRekap: "absensi_kelas_rekap"
+    };
 
     let currentUser = null;
     let currentSiswa = [];
     let currentRekap = [];
 
-    // Set default tanggal & bulan hari ini
+    // Set default tanggal & bulan hari ini (sesuai waktu lokal perangkat)
     const today = new Date();
-    document.getElementById("tglAbsen").valueAsDate = today;
-    document.getElementById("rekapBulan").value = today.toISOString().slice(0, 7);
+    const defaultTgl = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
+    const defaultBulan = defaultTgl.slice(0, 7);
+
+    document.getElementById("tglAbsen").value = defaultTgl;
+    document.getElementById("rekapBulan").value = defaultBulan;
+
+    // Simpan perubahan filter otomatis agar tetap sama saat halaman direfresh
+    document.getElementById("tglAbsen").addEventListener("change", (e) => {
+      localStorage.setItem(STORAGE_KEYS.tgl, e.target.value);
+    });
+    document.getElementById("pilihKelas").addEventListener("change", (e) => {
+      localStorage.setItem(STORAGE_KEYS.kelasInput, e.target.value);
+    });
+    document.getElementById("rekapBulan").addEventListener("change", (e) => {
+      localStorage.setItem(STORAGE_KEYS.bulan, e.target.value);
+    });
+    document.getElementById("rekapKelas").addEventListener("change", (e) => {
+      localStorage.setItem(STORAGE_KEYS.kelasRekap, e.target.value);
+    });
+
+    // Pulihkan sesi login & tab terakhir saat halaman dibuka / direfresh
+    window.addEventListener("DOMContentLoaded", () => {
+      const savedUser = localStorage.getItem(STORAGE_KEYS.user);
+      if (savedUser) {
+        try {
+          currentUser = JSON.parse(savedUser);
+          const savedTab = localStorage.getItem(STORAGE_KEYS.tab) || "input";
+          initDashboard(savedTab);
+        } catch (err) {
+          logout();
+        }
+      }
+    });
 
     // Handle Login
     document.getElementById("loginForm").addEventListener("submit", async (e) => {
@@ -177,7 +218,9 @@
 
         if (data.status === "success") {
           currentUser = data.user;
-          initDashboard();
+          localStorage.setItem(STORAGE_KEYS.user, JSON.stringify(currentUser));
+          localStorage.setItem(STORAGE_KEYS.tab, "input");
+          initDashboard("input");
         } else {
           errEl.innerText = data.message;
           errEl.classList.remove("hidden");
@@ -190,19 +233,44 @@
       }
     });
 
-    function initDashboard() {
+    function initDashboard(targetTab = "input") {
       document.getElementById("loginSection").classList.add("hidden");
       document.getElementById("appSection").classList.remove("hidden");
       document.getElementById("userName").innerText = currentUser.nama;
       document.getElementById("userRole").innerText = `${currentUser.role.replace("_", " ")} • Mapel: ${currentUser.mapel}`;
 
-      const optionsHtml = currentUser.kelas_ampuan.map(k => `<option value="${k}">Kelas ${k}</option>`).join("");
+      const kelasList = (currentUser.kelas_ampuan || []).map(k => String(k));
+      const optionsHtml = kelasList.map(k => `<option value="${k}">Kelas ${k}</option>`).join("");
       document.getElementById("pilihKelas").innerHTML = optionsHtml;
       document.getElementById("rekapKelas").innerHTML = optionsHtml;
-      loadSiswa();
+
+      // Pulihkan filter terakhir jika masih valid untuk akun ini
+      const savedTgl = localStorage.getItem(STORAGE_KEYS.tgl);
+      const savedBulan = localStorage.getItem(STORAGE_KEYS.bulan);
+      const savedKelasInput = localStorage.getItem(STORAGE_KEYS.kelasInput);
+      const savedKelasRekap = localStorage.getItem(STORAGE_KEYS.kelasRekap);
+
+      if (savedTgl) document.getElementById("tglAbsen").value = savedTgl;
+      if (savedBulan) document.getElementById("rekapBulan").value = savedBulan;
+      if (savedKelasInput && kelasList.includes(savedKelasInput)) {
+        document.getElementById("pilihKelas").value = savedKelasInput;
+      }
+      if (savedKelasRekap && kelasList.includes(savedKelasRekap)) {
+        document.getElementById("rekapKelas").value = savedKelasRekap;
+      }
+
+      switchTab(targetTab);
+
+      // Langsung muat ulang data sesuai tab yang sedang aktif
+      if (targetTab === "rekap") {
+        loadRekap();
+      } else {
+        loadSiswa();
+      }
     }
 
     function switchTab(tab) {
+      localStorage.setItem(STORAGE_KEYS.tab, tab);
       const isInput = tab === "input";
       document.getElementById("viewInput").classList.toggle("hidden", !isInput);
       document.getElementById("viewRekap").classList.toggle("hidden", isInput);
@@ -222,41 +290,45 @@
       document.getElementById("siswaContainer").classList.remove("hidden");
       tbody.innerHTML = `<tr><td colspan="3" class="p-6 text-center text-slate-400">Memuat data siswa...</td></tr>`;
 
-      const res = await fetch(GAS_URL, {
-        method: "POST",
-        body: JSON.stringify({ action: "getSiswa", kelas, tanggal, mapel: currentUser.mapel })
-      });
-      const result = await res.json();
-      currentSiswa = result.data || [];
+      try {
+        const res = await fetch(GAS_URL, {
+          method: "POST",
+          body: JSON.stringify({ action: "getSiswa", kelas, tanggal, mapel: currentUser.mapel })
+        });
+        const result = await res.json();
+        currentSiswa = result.data || [];
 
-      document.getElementById("editBadge").classList.toggle("hidden", !result.isEdit);
+        document.getElementById("editBadge").classList.toggle("hidden", !result.isEdit);
 
-      if (currentSiswa.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="3" class="p-6 text-center text-slate-400">Tidak ada siswa aktif di kelas ini.</td></tr>`;
-        return;
+        if (currentSiswa.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="3" class="p-6 text-center text-slate-400">Tidak ada siswa aktif di kelas ini.</td></tr>`;
+          return;
+        }
+
+        tbody.innerHTML = currentSiswa.map((s, idx) => `
+          <tr class="hover:bg-slate-50">
+            <td class="p-3">
+              <div class="font-medium text-slate-800">${s.nama}</div>
+              <div class="text-xs text-slate-400">${s.nis} • ${s.lp}</div>
+            </td>
+            <td class="p-3">
+              <div class="flex justify-center gap-2">
+                ${["H", "S", "I", "A"].map(st => `
+                  <label class="cursor-pointer">
+                    <input type="radio" name="st_${idx}" value="${st}" ${s.status === st ? "checked" : ""} class="peer sr-only">
+                    <span class="px-2.5 py-1 rounded-md text-xs font-bold border border-slate-200 peer-checked:bg-blue-600 peer-checked:text-white peer-checked:border-blue-600">${st}</span>
+                  </label>
+                `).join("")}
+              </div>
+            </td>
+            <td class="p-3">
+              <input type="text" id="ket_${idx}" value="${s.ket}" placeholder="Opsional..." class="w-full border rounded px-2 py-1 text-xs">
+            </td>
+          </tr>
+        `).join("");
+      } catch (err) {
+        tbody.innerHTML = `<tr><td colspan="3" class="p-6 text-center text-red-500">Gagal memuat data siswa. Periksa koneksi lalu coba lagi.</td></tr>`;
       }
-
-      tbody.innerHTML = currentSiswa.map((s, idx) => `
-        <tr class="hover:bg-slate-50">
-          <td class="p-3">
-            <div class="font-medium text-slate-800">${s.nama}</div>
-            <div class="text-xs text-slate-400">${s.nis} • ${s.lp}</div>
-          </td>
-          <td class="p-3">
-            <div class="flex justify-center gap-2">
-              ${["H", "S", "I", "A"].map(st => `
-                <label class="cursor-pointer">
-                  <input type="radio" name="st_${idx}" value="${st}" ${s.status === st ? "checked" : ""} class="peer sr-only">
-                  <span class="px-2.5 py-1 rounded-md text-xs font-bold border border-slate-200 peer-checked:bg-blue-600 peer-checked:text-white peer-checked:border-blue-600">${st}</span>
-                </label>
-              `).join("")}
-            </div>
-          </td>
-          <td class="p-3">
-            <input type="text" id="ket_${idx}" value="${s.ket}" placeholder="Opsional..." class="w-full border rounded px-2 py-1 text-xs">
-          </td>
-        </tr>
-      `).join("");
     }
 
     async function simpanAbsensi() {
@@ -300,31 +372,35 @@
       document.getElementById("printSubTitle").innerText = `Kelas: ${kelas} | Bulan: ${bulan} | Mapel: ${currentUser.mapel}`;
       tbody.innerHTML = `<tr><td colspan="9" class="p-6 text-center text-slate-400">Menghitung rekap...</td></tr>`;
 
-      const res = await fetch(GAS_URL, {
-        method: "POST",
-        body: JSON.stringify({ action: "getRekap", kelas, bulan, mapel: currentUser.mapel })
-      });
-      const result = await res.json();
-      currentRekap = result.data || [];
+      try {
+        const res = await fetch(GAS_URL, {
+          method: "POST",
+          body: JSON.stringify({ action: "getRekap", kelas, bulan, mapel: currentUser.mapel })
+        });
+        const result = await res.json();
+        currentRekap = result.data || [];
 
-      if (currentRekap.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="9" class="p-6 text-center text-slate-400">Tidak ada data siswa.</td></tr>`;
-        return;
+        if (currentRekap.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="9" class="p-6 text-center text-slate-400">Tidak ada data siswa.</td></tr>`;
+          return;
+        }
+
+        tbody.innerHTML = currentRekap.map((r, i) => `
+          <tr class="hover:bg-slate-50">
+            <td class="p-3 text-slate-500">${i + 1}</td>
+            <td class="p-3 text-slate-500">${r.nis}</td>
+            <td class="p-3 font-medium">${r.nama}</td>
+            <td class="p-3 text-center">${r.lp}</td>
+            <td class="p-3 text-center font-semibold text-green-700">${r.H}</td>
+            <td class="p-3 text-center font-semibold text-amber-600">${r.S}</td>
+            <td class="p-3 text-center font-semibold text-blue-600">${r.I}</td>
+            <td class="p-3 text-center font-semibold text-red-600">${r.A}</td>
+            <td class="p-3 text-center font-bold">${r.persen}%</td>
+          </tr>
+        `).join("");
+      } catch (err) {
+        tbody.innerHTML = `<tr><td colspan="9" class="p-6 text-center text-red-500">Gagal memuat rekap. Periksa koneksi lalu coba lagi.</td></tr>`;
       }
-
-      tbody.innerHTML = currentRekap.map((r, i) => `
-        <tr class="hover:bg-slate-50">
-          <td class="p-3 text-slate-500">${i + 1}</td>
-          <td class="p-3 text-slate-500">${r.nis}</td>
-          <td class="p-3 font-medium">${r.nama}</td>
-          <td class="p-3 text-center">${r.lp}</td>
-          <td class="p-3 text-center font-semibold text-green-700">${r.H}</td>
-          <td class="p-3 text-center font-semibold text-amber-600">${r.S}</td>
-          <td class="p-3 text-center font-semibold text-blue-600">${r.I}</td>
-          <td class="p-3 text-center font-semibold text-red-600">${r.A}</td>
-          <td class="p-3 text-center font-bold">${r.persen}%</td>
-        </tr>
-      `).join("");
     }
 
     function exportExcel() {
@@ -344,9 +420,18 @@
 
     function logout() {
       currentUser = null;
+      currentSiswa = [];
+      currentRekap = [];
+      Object.values(STORAGE_KEYS).forEach(key => localStorage.removeItem(key));
+
       document.getElementById("appSection").classList.add("hidden");
       document.getElementById("loginSection").classList.remove("hidden");
+      document.getElementById("siswaContainer").classList.add("hidden");
+      document.getElementById("rekapContainer").classList.add("hidden");
+      document.getElementById("editBadge").classList.add("hidden");
       document.getElementById("password").value = "";
+      document.getElementById("tglAbsen").value = defaultTgl;
+      document.getElementById("rekapBulan").value = defaultBulan;
     }
   </script>
 </body>
