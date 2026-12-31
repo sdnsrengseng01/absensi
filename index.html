@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>E-Absensi — SD Negeri Srengseng 01</title>
+  <title>E-Absensi 2026 — SD Negeri Srengseng 01</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -14,28 +14,24 @@
       background-color: #f4f7f6;
     }
 
-    /* Warna Sidebar sesuai referensi hijau tua */
     .bg-sidebar { background-color: #164835; }
     .nav-item-active { background-color: #3d6657; color: #ffffff; font-weight: 600; }
     .nav-item-inactive { color: rgba(255, 255, 255, 0.88); }
     .nav-item-inactive:hover { background-color: rgba(255, 255, 255, 0.10); color: #ffffff; }
 
-    /* Arsir merah untuk Sabtu & Minggu pada blangko cetak */
+    /* Agar layar HP tidak ikut tergulir saat orang tua menandatangani */
+    #ttdCanvas {
+      touch-action: none;
+      cursor: crosshair;
+    }
+
     .weekend-cell {
       background-color: #fee2e2;
       background-image: repeating-linear-gradient(
-        0deg,
-        #ef4444 0px,
-        #ef4444 1px,
-        transparent 1px,
-        transparent 4px
+        0deg, #ef4444 0px, #ef4444 1px, transparent 1px, transparent 4px
       ),
       repeating-linear-gradient(
-        90deg,
-        #ef4444 0px,
-        #ef4444 1px,
-        transparent 1px,
-        transparent 4px
+        90deg, #ef4444 0px, #ef4444 1px, transparent 1px, transparent 4px
       );
       -webkit-print-color-adjust: exact;
       print-color-adjust: exact;
@@ -70,7 +66,16 @@
         font-size: 8.5px;
         padding: 2px 1.5px;
       }
+      .rapor-print-table th,
+      .rapor-print-table td {
+        border: 1px solid #000000 !important;
+        padding: 4px 6px !important;
+        font-size: 10px !important;
+        color: #000000 !important;
+      }
       #rekapPrintHeader { display: block !important; }
+      #raporPrintHeader { display: block !important; }
+      #raporPrintFooter { display: flex !important; }
     }
   </style>
 </head>
@@ -82,7 +87,7 @@
       <div class="bg-sidebar px-6 py-7 text-white flex items-center gap-4 border-b border-white/15">
         <div class="logo-box w-14 h-14 rounded-2xl bg-white p-1.5 flex items-center justify-center shrink-0 shadow-sm"></div>
         <div class="min-w-0">
-          <h1 class="text-xl font-bold tracking-tight leading-tight">E-Absensi</h1>
+          <h1 class="text-xl font-bold tracking-tight leading-tight">E-Absensi 2026</h1>
           <p class="text-xs text-emerald-100/90 mt-0.5 truncate">SD NEGERI SRENGSENG 01</p>
         </div>
       </div>
@@ -110,19 +115,17 @@
     </div>
   </div>
 
-  <!-- ================= SHELL APLIKASI (SIDEBAR + KONTEN) ================= -->
+  <!-- ================= SHELL APLIKASI ================= -->
   <div id="appSection" class="hidden min-h-screen flex">
 
-    <!-- Overlay Sidebar Mobile -->
     <div id="sidebarOverlay" onclick="toggleSidebar(false)" class="fixed inset-0 bg-black/40 z-30 hidden lg:hidden no-print"></div>
 
     <!-- SIDEBAR HIJAU TUA -->
     <aside id="sidebar" class="fixed inset-y-0 left-0 z-40 w-[272px] bg-sidebar text-white flex flex-col transform -translate-x-full lg:translate-x-0 transition-transform duration-200 ease-in-out no-print">
-      <!-- Brand / Header Sidebar -->
       <div class="px-5 py-5 flex items-center gap-3.5 border-b border-white/15">
         <div class="logo-box w-11 h-11 rounded-xl bg-white p-1 flex items-center justify-center shrink-0 shadow-sm"></div>
         <div class="min-w-0 flex-1">
-          <div class="text-base font-bold leading-tight tracking-tight truncate">E-Absensi</div>
+          <div class="text-base font-bold leading-tight tracking-tight truncate">E-Absensi 2026</div>
           <div class="text-xs text-emerald-100/85 truncate mt-0.5">SD NEGERI SRENGSENG 01</div>
         </div>
         <button onclick="toggleSidebar(false)" class="lg:hidden text-white/80 hover:text-white p-1" aria-label="Tutup menu">
@@ -130,7 +133,6 @@
         </button>
       </div>
 
-      <!-- Menu Navigasi -->
       <nav class="flex-1 overflow-y-auto px-3 py-5 space-y-1.5">
         <button data-tab="dashboard" onclick="switchTab('dashboard')" class="nav-btn w-full flex items-center gap-3.5 px-4 py-3 rounded-2xl text-sm transition text-left">
           <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
@@ -164,7 +166,7 @@
           <span>Cetak Daftar Hadir</span>
         </button>
 
-        <button data-tab="rapor" onclick="switchTab('rapor')" class="nav-btn w-full flex items-center gap-3.5 px-4 py-3 rounded-2xl text-sm transition text-left">
+        <button data-tab="rapor" id="navRapor" onclick="switchTab('rapor')" class="nav-btn w-full flex items-center gap-3.5 px-4 py-3 rounded-2xl text-sm transition text-left">
           <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
           </svg>
@@ -180,7 +182,6 @@
         </button>
       </nav>
 
-      <!-- Footer Akun Sidebar -->
       <div class="p-4 border-t border-white/15">
         <div class="flex items-center gap-3 mb-3">
           <div id="userInitial" class="w-9 h-9 rounded-full bg-white/15 flex items-center justify-center font-bold text-sm shrink-0">A</div>
@@ -200,7 +201,6 @@
 
     <!-- KONTEN KANAN -->
     <div id="mainContent" class="flex-1 lg:ml-[272px] min-w-0 flex flex-col">
-      <!-- Top Bar Mobile -->
       <header class="lg:hidden bg-sidebar text-white px-4 py-3 flex items-center justify-between sticky top-0 z-20 shadow-sm no-print">
         <div class="flex items-center gap-3 min-w-0">
           <button onclick="toggleSidebar(true)" class="p-1.5 rounded-lg hover:bg-white/10" aria-label="Buka menu">
@@ -212,7 +212,6 @@
       </header>
 
       <main class="p-5 md:p-7 max-w-6xl w-full mx-auto flex-1">
-        <!-- Judul Halaman -->
         <div class="mb-6 no-print">
           <h1 id="pageTitle" class="text-2xl md:text-3xl font-bold text-slate-900 tracking-tight">Dashboard Kehadiran</h1>
           <p id="pageSubtitle" class="text-sm text-slate-500 mt-1">Pantau kehadiran siswa SD Negeri Srengseng 01 sesuai kelas yang diampu.</p>
@@ -229,7 +228,6 @@
             </div>
             <p class="text-xs text-slate-500 mb-5">Status akses akun dan ringkasan absensi hari ini pada kelas pertama yang diampu.</p>
 
-            <!-- Kartu Berbingkai dalam -->
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-5">
               <div class="rounded-xl border border-slate-200 p-4 bg-white">
                 <div class="text-xs font-bold uppercase tracking-wider text-teal-700 mb-3">Profil & Hak Akses</div>
@@ -282,11 +280,11 @@
               </div>
             </div>
 
-            <!-- Aksi Cepat -->
             <div class="flex flex-wrap gap-2.5">
               <button onclick="switchTab('input')" class="bg-sidebar hover:bg-[#1d5c44] text-white text-sm font-semibold px-4 py-2.5 rounded-xl transition">Isi Daftar Hadir</button>
               <button onclick="switchTab('rekap')" class="bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 text-sm font-semibold px-4 py-2.5 rounded-xl transition">Lihat Rekap Bulanan</button>
               <button onclick="switchTab('cetak')" class="bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 text-sm font-semibold px-4 py-2.5 rounded-xl transition">Cetak Blangko 1–31</button>
+              <button id="dashBtnRapor" onclick="switchTab('rapor')" class="bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 text-sm font-semibold px-4 py-2.5 rounded-xl transition">Tanda Terima Rapor</button>
             </div>
           </div>
         </section>
@@ -314,7 +312,6 @@
             Data absensi untuk tanggal & kelas ini sudah tersimpan. Menyimpan ulang akan memperbarui data sebelumnya.
           </div>
 
-          <!-- Ringkasan Langsung Input -->
           <div id="inputSummaryStrip" class="hidden grid grid-cols-4 gap-2.5">
             <div class="bg-white rounded-xl border border-slate-200 px-3 py-2 text-center">
               <div class="text-[11px] text-slate-500">Hadir</div>
@@ -407,7 +404,7 @@
           </div>
         </section>
 
-        <!-- ================= VIEW 4: CETAK DAFTAR HADIR (FORMAT BLANGKO 01-31) ================= -->
+        <!-- ================= VIEW 4: CETAK DAFTAR HADIR ================= -->
         <section id="view-cetak" class="hidden space-y-4">
           <div class="bg-white rounded-2xl border border-slate-200 p-4 md:p-5 shadow-sm space-y-4 no-print">
             <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
@@ -470,18 +467,107 @@
         </section>
 
         <!-- ================= VIEW 5: TANDA TERIMA RAPOR ================= -->
-        <section id="view-rapor" class="hidden">
-          <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
-            <div class="flex items-center gap-2.5 mb-2">
-              <svg class="w-5 h-5 text-teal-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
-              </svg>
-              <h2 class="text-base font-bold text-slate-800">Modul Tanda Terima Rapor</h2>
+        <section id="view-rapor" class="hidden space-y-4">
+          <!-- Filter Bar -->
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 md:p-5 shadow-sm grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-3 no-print">
+            <div>
+              <label class="block text-xs font-semibold text-slate-500 mb-1">Tahun Ajaran</label>
+              <input type="text" id="raporTapel" value="2026-2027" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-emerald-700" placeholder="2026-2027">
             </div>
-            <p class="text-sm text-slate-500 mb-4">Tab database <code>Tanda_Terima_Rapor</code> di Google Sheets sudah disiapkan. Modul ini akan diisi formulir pengambilan rapor orang tua lengkap dengan kanvas tanda tangan digital pada tahap selanjutnya.</p>
-            <div class="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-5 text-xs text-slate-600 space-y-1.5">
-              <div class="font-semibold text-slate-700">Kolom yang sudah siap di database:</div>
-              <div><code>ID_Terima</code>, <code>Tahun_Ajaran</code>, <code>Semester</code>, <code>Tanggal</code>, <code>Kelas</code>, <code>NIS</code>, <code>Nama_Siswa</code>, <code>Nama_Penerima</code>, <code>Hubungan</code>, <code>Link_TTD</code>, <code>Status_Ambil</code></div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-500 mb-1">Semester</label>
+              <select id="raporSemester" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white focus:outline-none focus:border-emerald-700">
+                <option value="Ganjil">Ganjil</option>
+                <option value="Genap">Genap</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-500 mb-1">Kelas</label>
+              <select id="raporKelas" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white focus:outline-none focus:border-emerald-700"></select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-500 mb-1">Filter Status</label>
+              <select id="raporFilterStatus" onchange="renderRaporTable()" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white focus:outline-none focus:border-emerald-700">
+                <option value="ALL">Semua Siswa</option>
+                <option value="Sudah Diambil">Sudah Diambil</option>
+                <option value="Belum Diambil">Belum Diambil</option>
+              </select>
+            </div>
+            <div class="flex items-end">
+              <button onclick="loadRapor()" class="w-full bg-sidebar hover:bg-[#1d5c44] text-white py-2 rounded-xl text-sm font-semibold transition">Tampilkan Data</button>
+            </div>
+          </div>
+
+          <!-- Ringkasan Status Pengambilan -->
+          <div class="grid grid-cols-2 md:grid-cols-4 gap-3 no-print">
+            <div class="bg-white rounded-xl border border-slate-200 p-3.5 shadow-sm">
+              <div class="text-xs text-slate-500">Total Siswa Aktif</div>
+              <div id="raporTotalSiswa" class="text-2xl font-bold text-slate-800 mt-0.5">0</div>
+            </div>
+            <div class="bg-white rounded-xl border border-slate-200 p-3.5 shadow-sm">
+              <div class="text-xs text-slate-500">Sudah Diambil</div>
+              <div id="raporSudah" class="text-2xl font-bold text-emerald-700 mt-0.5">0</div>
+            </div>
+            <div class="bg-white rounded-xl border border-slate-200 p-3.5 shadow-sm">
+              <div class="text-xs text-slate-500">Belum Diambil</div>
+              <div id="raporBelum" class="text-2xl font-bold text-amber-600 mt-0.5">0</div>
+            </div>
+            <div class="bg-white rounded-xl border border-slate-200 p-3.5 shadow-sm">
+              <div class="text-xs text-slate-500">Persentase Ambil</div>
+              <div id="raporPersen" class="text-2xl font-bold text-teal-800 mt-0.5">0%</div>
+            </div>
+          </div>
+
+          <!-- Tabel & Area Cetak Tanda Terima Rapor -->
+          <div id="raporContainer" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden hidden print-card">
+            <div class="p-4 bg-slate-50 border-b border-slate-200 flex justify-between items-center gap-2 flex-wrap no-print">
+              <span id="raporMetaText" class="text-xs font-semibold text-slate-600">Daftar Tanda Terima Rapor</span>
+              <div class="flex gap-2">
+                <button onclick="exportRaporExcel()" class="bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold px-3.5 py-2 rounded-xl transition">Export Excel (CSV)</button>
+                <button onclick="printRapor()" class="bg-slate-700 hover:bg-slate-800 text-white text-xs font-semibold px-3.5 py-2 rounded-xl transition">Cetak A4</button>
+              </div>
+            </div>
+
+            <!-- Kop Khusus Cetak -->
+            <div id="raporPrintHeader" class="hidden text-center uppercase font-bold leading-snug mb-4" style="font-family:Arial,sans-serif;font-size:12px;">
+              <div>TANDA TERIMA RAPOR PESERTA DIDIK</div>
+              <div>SD NEGERI SRENGSENG 01</div>
+              <div id="raporPrintSub" class="font-semibold mt-0.5" style="font-size:11px;"></div>
+            </div>
+
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-sm rapor-print-table">
+                <thead class="bg-slate-50 border-b border-slate-200 text-slate-600 text-xs uppercase tracking-wider">
+                  <tr>
+                    <th class="p-3 w-10 text-center">No</th>
+                    <th class="p-3">Siswa</th>
+                    <th class="p-3 text-center">Status</th>
+                    <th class="p-3">Penerima & Hubungan</th>
+                    <th class="p-3 text-center">Tgl Ambil</th>
+                    <th class="p-3 text-center w-36">Tanda Tangan</th>
+                    <th class="p-3 text-center no-print w-36">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="raporTableBody" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+
+            <!-- Footer Tanda Tangan Khusus Cetak -->
+            <div id="raporPrintFooter" class="hidden justify-between mt-8 px-10 text-center" style="font-family:Arial,sans-serif;font-size:11px;">
+              <div>
+                <div>Mengetahui</div>
+                <div>Plt. Kepala SD Negeri Srengseng 01</div>
+                <div style="height:56px;"></div>
+                <div id="raporPrintKepsek" class="font-bold underline">Sumarti, S.Pd</div>
+                <div id="raporPrintNipKepsek">NIP. 197010171996062001</div>
+              </div>
+              <div>
+                <div>Jakarta, <span id="raporPrintTgl">..............................</span></div>
+                <div id="raporPrintLabelGuru">Guru Kelas</div>
+                <div style="height:56px;"></div>
+                <div id="raporPrintGuru" class="font-bold underline">Nama Guru</div>
+                <div id="raporPrintNipGuru"></div>
+              </div>
             </div>
           </div>
         </section>
@@ -513,7 +599,7 @@
               </div>
               <div class="rounded-xl border border-slate-200 p-4">
                 <div class="font-bold text-teal-800 mb-1">Tanda_Terima_Rapor</div>
-                <p class="text-xs text-slate-500">Disiapkan untuk arsip pengambilan rapor dan tautan tanda tangan digital orang tua.</p>
+                <p class="text-xs text-slate-500">Menyimpan status pengambilan rapor, nama penerima, hubungan, tanggal ambil, dan tanda tangan digital orang tua.</p>
               </div>
             </div>
 
@@ -533,12 +619,71 @@
     </div>
   </div>
 
+  <!-- ================= MODAL TANDA TANGAN RAPOR ================= -->
+  <div id="raporModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/50 no-print">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-lg overflow-hidden">
+      <div class="bg-sidebar px-5 py-4 text-white flex justify-between items-center">
+        <div>
+          <h3 id="raporModalTitle" class="font-bold text-base">Isi Tanda Terima Rapor</h3>
+          <p id="raporModalInfo" class="text-xs text-emerald-100/85 mt-0.5">-</p>
+        </div>
+        <button onclick="closeRaporModal()" class="text-white/80 hover:text-white p-1" aria-label="Tutup">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <form id="raporForm" class="p-5 space-y-4">
+        <div class="rounded-xl bg-slate-50 border border-slate-200 px-3.5 py-2.5 text-sm">
+          <span class="text-xs text-slate-500 block">Nama Peserta Didik</span>
+          <strong id="raporModalNama" class="text-slate-800">-</strong>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Tanggal Ambil</label>
+            <input type="date" id="raporModalTgl" required class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-emerald-700">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Hubungan Penerima</label>
+            <select id="raporModalHubungan" required class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white focus:outline-none focus:border-emerald-700">
+              <option value="Ibu">Ibu</option>
+              <option value="Ayah">Ayah</option>
+              <option value="Wali">Wali</option>
+              <option value="Kakak/Saudara">Kakak/Saudara</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Nama Lengkap Penerima</label>
+          <input type="text" id="raporModalPenerima" required placeholder="Nama orang tua / wali" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-emerald-700">
+        </div>
+
+        <div>
+          <div class="flex justify-between items-center mb-1">
+            <label class="block text-xs font-semibold text-slate-600">Tanda Tangan Digital</label>
+            <button type="button" onclick="clearTtd()" class="text-xs font-semibold text-red-600 hover:underline">Ulangi / Hapus TTD</button>
+          </div>
+          <div class="border-2 border-dashed border-slate-300 rounded-xl bg-white overflow-hidden">
+            <canvas id="ttdCanvas" width="420" height="150" class="w-full h-[150px] block bg-white"></canvas>
+          </div>
+          <p id="ttdStatusHint" class="text-[11px] text-slate-500 mt-1">Goreskan tanda tangan di kotak putih menggunakan jari (HP/tablet) atau mouse.</p>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+          <button type="button" onclick="closeRaporModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-sm font-semibold text-slate-700 hover:bg-slate-50">Batal</button>
+          <button type="submit" id="btnSimpanRapor" class="px-5 py-2 rounded-xl bg-sidebar hover:bg-[#1d5c44] text-white text-sm font-semibold shadow-sm transition">Simpan Tanda Terima</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <script>
     // ========================================================
     // KONFIGURASI UTAMA (SESUAIKAN DENGAN MILIK ANDA)
     // ========================================================
-    const GAS_URL = "https://script.google.com/macros/s/AKfycbyw8z05bjjRRg1Ug4AyKbgEA6D6-nPeuV2e4V4yxQTxFvG06NemKcXrmatF4H1kpuJR/exec";
-    const LOGO_URL = ""; // Opsional: isi mis. "logo.png" jika Anda upload logo ke GitHub
+    const GAS_URL = "TEMPEL_URL_WEB_APP_GAS_DISINI";
+    const LOGO_URL = ""; // Opsional: isi mis. "logo.png" jika sudah upload logo ke GitHub
     const SHEET_URL = ""; // Opsional: isi link Google Sheets Anda (muncul di menu Admin)
 
     const STORAGE_KEYS = {
@@ -550,6 +695,9 @@
       kelasRekap: "absensi_kelas_rekap",
       kelasCetak: "absensi_kelas_cetak",
       bulanCetak: "absensi_bulan_cetak",
+      kelasRapor: "absensi_kelas_rapor",
+      tapelRapor: "absensi_tapel_rapor",
+      semRapor: "absensi_sem_rapor",
       printMeta: "absensi_print_meta"
     };
 
@@ -558,7 +706,7 @@
       input: { title: "Daftar Hadir", sub: "Pilih tanggal dan kelas untuk mengisi atau memperbarui absensi siswa." },
       rekap: { title: "Rekap Bulanan", sub: "Ringkasan jumlah Hadir, Sakit, Izin, Alpa, dan persentase kehadiran per bulan." },
       cetak: { title: "Cetak Daftar Hadir", sub: "Format blangko resmi bulanan (tanggal 01–31) siap cetak A4 Landscape." },
-      rapor: { title: "Tanda Terima Rapor", sub: "Kelola bukti pengambilan rapor siswa oleh orang tua/wali." },
+      rapor: { title: "Tanda Terima Rapor", sub: "Catat pengambilan rapor oleh orang tua/wali lengkap dengan tanda tangan digital." },
       master: { title: "Data Master & Excel", sub: "Panduan struktur database Google Sheets untuk Admin sekolah." }
     };
 
@@ -569,13 +717,19 @@
     let currentSiswa = [];
     let currentRekap = [];
     let currentCetakData = [];
+    let currentRapor = [];
+    let currentRaporFiltered = [];
 
-    // Tanggal lokal default
+    // State kanvas tanda tangan digital
+    let activeRaporItem = null;
+    let isDrawingTtd = false;
+    let ttdHasStroke = false;
+    let existingTtdData = "";
+
     const now = new Date();
     const defaultTgl = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
     const defaultBulan = defaultTgl.slice(0, 7);
 
-    // Render logo di login & sidebar
     function renderLogos() {
       const svgFallback = `
         <svg viewBox="0 0 64 64" class="w-full h-full">
@@ -600,11 +754,14 @@
         .replace(/'/g, "&#39;");
     }
 
+    function isSafeImageSrc(url) {
+      const s = String(url || "").trim();
+      return s.startsWith("data:image/") || s.startsWith("https://");
+    }
+
     function toggleSidebar(open) {
-      const sb = document.getElementById("sidebar");
-      const ov = document.getElementById("sidebarOverlay");
-      sb.classList.toggle("-translate-x-full", !open);
-      ov.classList.toggle("hidden", !open);
+      document.getElementById("sidebar").classList.toggle("-translate-x-full", !open);
+      document.getElementById("sidebarOverlay").classList.toggle("hidden", !open);
     }
 
     function savePrintMeta() {
@@ -635,7 +792,7 @@
       }
     }
 
-    // Inisialisasi awal & listener filter
+    // Default tanggal & listener filter
     document.getElementById("tglAbsen").value = defaultTgl;
     document.getElementById("rekapBulan").value = defaultBulan;
     document.getElementById("cetakBulan").value = defaultBulan;
@@ -647,10 +804,13 @@
     document.getElementById("cetakBulan").addEventListener("change", e => localStorage.setItem(STORAGE_KEYS.bulanCetak, e.target.value));
     document.getElementById("cetakKelas").addEventListener("change", e => localStorage.setItem(STORAGE_KEYS.kelasCetak, e.target.value));
     document.getElementById("cetakTapel").addEventListener("input", () => { savePrintMeta(); renderBlangko(); });
+    document.getElementById("raporKelas").addEventListener("change", e => localStorage.setItem(STORAGE_KEYS.kelasRapor, e.target.value));
+    document.getElementById("raporTapel").addEventListener("input", e => localStorage.setItem(STORAGE_KEYS.tapelRapor, e.target.value));
+    document.getElementById("raporSemester").addEventListener("change", e => localStorage.setItem(STORAGE_KEYS.semRapor, e.target.value));
 
     renderLogos();
+    initTtdCanvas();
 
-    // Pulihkan sesi saat refresh
     window.addEventListener("DOMContentLoaded", () => {
       if (SHEET_URL) {
         document.getElementById("sheetLinkBtn").href = SHEET_URL;
@@ -695,7 +855,7 @@
           errEl.innerText = data.message || "Login gagal.";
           errEl.classList.remove("hidden");
         }
-      } catch (err) {
+      } catch (_) {
         errEl.innerText = "Gagal terhubung ke server GAS. Pastikan URL benar.";
         errEl.classList.remove("hidden");
       } finally {
@@ -714,40 +874,47 @@
       document.getElementById("mobileRoleBadge").innerText = roleClean;
 
       const isAdmin = currentUser.role === "Admin";
+      const canAccessRapor = currentUser.role === "Admin" || currentUser.role === "Guru_Kelas";
       document.getElementById("navMaster").classList.toggle("hidden", !isAdmin);
+      document.getElementById("navRapor").classList.toggle("hidden", !canAccessRapor);
+      document.getElementById("dashBtnRapor").classList.toggle("hidden", !canAccessRapor);
 
-      // Isi pilihan kelas di semua tab
       const kelasList = (currentUser.kelas_ampuan || []).map(k => String(k));
       const optionsHtml = kelasList.map(k => `<option value="${escapeHtml(k)}">Kelas ${escapeHtml(k)}</option>`).join("");
       document.getElementById("pilihKelas").innerHTML = optionsHtml;
       document.getElementById("rekapKelas").innerHTML = optionsHtml;
       document.getElementById("cetakKelas").innerHTML = optionsHtml;
+      document.getElementById("raporKelas").innerHTML = optionsHtml;
 
-      // Isi info dashboard & master
       document.getElementById("dashNama").innerText = currentUser.nama;
       document.getElementById("dashRole").innerText = roleClean;
       document.getElementById("dashMapel").innerText = currentUser.mapel;
-      document.getElementById("dashKelasBadges").innerHTML = kelasList.map(k =>
-        `<button onclick="jumpToInputKelas('${escapeHtml(k)}')" class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 transition">Kelas ${escapeHtml(k)}</button>`
+      document.getElementById("dashKelasBadges").innerHTML = kelasList.map((k, idx) =>
+        `<button onclick="jumpToInputKelas(${idx})" class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 transition">Kelas ${escapeHtml(k)}</button>`
       ).join("");
       document.getElementById("masterKelasList").innerHTML = kelasList.map(k =>
         `<span class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 border border-slate-200">Kelas ${escapeHtml(k)}</span>`
       ).join("");
 
-      // Pulihkan filter terakhir
       const savedTgl = localStorage.getItem(STORAGE_KEYS.tgl);
       const savedBulan = localStorage.getItem(STORAGE_KEYS.bulan);
       const savedBulanCetak = localStorage.getItem(STORAGE_KEYS.bulanCetak);
       const savedKelasInput = localStorage.getItem(STORAGE_KEYS.kelasInput);
       const savedKelasRekap = localStorage.getItem(STORAGE_KEYS.kelasRekap);
       const savedKelasCetak = localStorage.getItem(STORAGE_KEYS.kelasCetak);
+      const savedKelasRapor = localStorage.getItem(STORAGE_KEYS.kelasRapor);
+      const savedTapelRapor = localStorage.getItem(STORAGE_KEYS.tapelRapor);
+      const savedSemRapor = localStorage.getItem(STORAGE_KEYS.semRapor);
 
       if (savedTgl) document.getElementById("tglAbsen").value = savedTgl;
       if (savedBulan) document.getElementById("rekapBulan").value = savedBulan;
       if (savedBulanCetak) document.getElementById("cetakBulan").value = savedBulanCetak;
+      if (savedTapelRapor) document.getElementById("raporTapel").value = savedTapelRapor;
+      if (savedSemRapor) document.getElementById("raporSemester").value = savedSemRapor;
       if (savedKelasInput && kelasList.includes(savedKelasInput)) document.getElementById("pilihKelas").value = savedKelasInput;
       if (savedKelasRekap && kelasList.includes(savedKelasRekap)) document.getElementById("rekapKelas").value = savedKelasRekap;
       if (savedKelasCetak && kelasList.includes(savedKelasCetak)) document.getElementById("cetakKelas").value = savedKelasCetak;
+      if (savedKelasRapor && kelasList.includes(savedKelasRapor)) document.getElementById("raporKelas").value = savedKelasRapor;
 
       loadPrintMeta();
       switchTab(targetTab);
@@ -755,35 +922,35 @@
 
     function switchTab(tab) {
       if (tab === "master" && currentUser && currentUser.role !== "Admin") tab = "dashboard";
+      if (tab === "rapor" && currentUser && currentUser.role === "Guru_Mapel") tab = "dashboard";
       if (!PAGE_META[tab]) tab = "dashboard";
 
       localStorage.setItem(STORAGE_KEYS.tab, tab);
       toggleSidebar(false);
 
-      // Tampilkan section aktif
       Object.keys(PAGE_META).forEach(key => {
         document.getElementById(`view-${key}`).classList.toggle("hidden", key !== tab);
       });
 
-      // Judul & subjudul header
       document.getElementById("pageTitle").innerText = PAGE_META[tab].title;
       document.getElementById("pageSubtitle").innerText = PAGE_META[tab].sub;
 
-      // Status tombol aktif sidebar
       document.querySelectorAll(".nav-btn").forEach(btn => {
         const isActive = btn.dataset.tab === tab;
         btn.classList.toggle("nav-item-active", isActive);
         btn.classList.toggle("nav-item-inactive", !isActive);
       });
 
-      // Muat data sesuai tab
       if (tab === "dashboard") loadDashboardStats();
       else if (tab === "input") loadSiswa();
       else if (tab === "rekap") loadRekap();
       else if (tab === "cetak") loadCetak();
+      else if (tab === "rapor") loadRapor();
     }
 
-    function jumpToInputKelas(kelas) {
+    function jumpToInputKelas(idx) {
+      const kelas = String((currentUser.kelas_ampuan || [])[idx] || "");
+      if (!kelas) return;
       document.getElementById("pilihKelas").value = kelas;
       localStorage.setItem(STORAGE_KEYS.kelasInput, kelas);
       switchTab("input");
@@ -996,6 +1163,7 @@
       a.href = url;
       a.download = `Rekap_Absensi_Kelas_${kelas}_${bulan}.csv`;
       a.click();
+      URL.revokeObjectURL(url);
     }
 
     // ================= CETAK BLANGKO 01-31 =================
@@ -1019,7 +1187,6 @@
           renderBlangko();
           return;
         }
-        // Fallback ke getRekap jika Code.gs belum ditambah getRekapHarian
         notice.classList.remove("hidden");
         const res2 = await fetch(GAS_URL, {
           method: "POST",
@@ -1061,8 +1228,7 @@
       let thDays = "";
       let thDayNames = "";
       for (let d = 1; d <= daysInMonth; d++) {
-        const dt = new Date(year, monthIdx, d);
-        const dow = dt.getDay();
+        const dow = new Date(year, monthIdx, d).getDay();
         const isWk = dow === 0 || dow === 6;
         thDays += `<th class="text-center ${isWk ? 'bg-red-100' : ''}" style="min-width:19px;">${String(d).padStart(2, "0")}</th>`;
         thDayNames += `<th class="text-center font-normal ${isWk ? 'bg-red-100' : ''}">${HARI_SINGKAT[dow]}</th>`;
@@ -1153,12 +1319,338 @@
       `;
     }
 
+    // ================= TANDA TERIMA RAPOR =================
+    async function loadRapor() {
+      const kelas = document.getElementById("raporKelas").value;
+      const tahunAjaran = document.getElementById("raporTapel").value.trim() || "2026-2027";
+      const semester = document.getElementById("raporSemester").value;
+      const tbody = document.getElementById("raporTableBody");
+
+      document.getElementById("raporContainer").classList.remove("hidden");
+      tbody.innerHTML = `<tr><td colspan="7" class="p-8 text-center text-slate-400">Memuat daftar tanda terima rapor...</td></tr>`;
+
+      try {
+        const res = await fetch(GAS_URL, {
+          method: "POST",
+          body: JSON.stringify({
+            action: "getRapor",
+            kelas,
+            tahun_ajaran: tahunAjaran,
+            semester
+          })
+        });
+        const result = await res.json();
+        if (result.status !== "success") {
+          tbody.innerHTML = `<tr><td colspan="7" class="p-8 text-center text-red-600 text-xs">${escapeHtml(result.message || "Gagal memuat data. Pastikan Code.gs sudah diperbarui.")}</td></tr>`;
+          return;
+        }
+        currentRapor = result.data || [];
+        updateRaporSummary();
+        renderRaporTable();
+      } catch (_) {
+        tbody.innerHTML = `<tr><td colspan="7" class="p-8 text-center text-red-500">Gagal terhubung ke server GAS. Periksa koneksi & deployment Code.gs.</td></tr>`;
+      }
+    }
+
+    function updateRaporSummary() {
+      const total = currentRapor.length;
+      const sudah = currentRapor.filter(r => r.status_ambil === "Sudah Diambil").length;
+      const belum = total - sudah;
+      const persen = total > 0 ? Math.round((sudah / total) * 100) : 0;
+
+      document.getElementById("raporTotalSiswa").innerText = total;
+      document.getElementById("raporSudah").innerText = sudah;
+      document.getElementById("raporBelum").innerText = belum;
+      document.getElementById("raporPersen").innerText = `${persen}%`;
+    }
+
+    function updateRaporPrintHeaderFooter() {
+      const kelas = document.getElementById("raporKelas").value;
+      const tapel = document.getElementById("raporTapel").value.trim() || "2026-2027";
+      const semester = document.getElementById("raporSemester").value;
+      const kepsek = document.getElementById("cetakKepsek").value || "Sumarti, S.Pd";
+      const nipKepsek = document.getElementById("cetakNipKepsek").value || "";
+      const nipGuru = document.getElementById("cetakNipGuru").value || (currentUser ? currentUser.nip : "");
+      const tglSurat = document.getElementById("cetakTglSurat").value || "..............................";
+
+      document.getElementById("raporMetaText").innerText = `Kelas ${kelas} • Semester ${semester} • TA ${tapel}`;
+      document.getElementById("raporPrintSub").innerText = `KELAS ${kelas} — SEMESTER ${semester.toUpperCase()} — TAHUN PELAJARAN ${tapel}`;
+      document.getElementById("raporPrintKepsek").innerText = kepsek;
+      document.getElementById("raporPrintNipKepsek").innerText = nipKepsek ? `NIP. ${nipKepsek}` : "";
+      document.getElementById("raporPrintTgl").innerText = tglSurat;
+      document.getElementById("raporPrintLabelGuru").innerText = currentUser.role === "Admin" ? "Admin / Koordinator Rapor" : `Guru Kelas ${kelas}`;
+      document.getElementById("raporPrintGuru").innerText = currentUser.nama;
+      document.getElementById("raporPrintNipGuru").innerText = nipGuru ? `NIP. ${nipGuru}` : "";
+    }
+
+    function renderRaporTable() {
+      updateRaporPrintHeaderFooter();
+      const tbody = document.getElementById("raporTableBody");
+      const filterStatus = document.getElementById("raporFilterStatus").value;
+
+      currentRaporFiltered = filterStatus === "ALL"
+        ? currentRapor
+        : currentRapor.filter(r => r.status_ambil === filterStatus);
+
+      if (currentRaporFiltered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" class="p-8 text-center text-slate-400">Tidak ada data siswa untuk filter ini.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = currentRaporFiltered.map((r, idx) => {
+        const isDone = r.status_ambil === "Sudah Diambil";
+        const badge = isDone
+          ? `<span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">Sudah Diambil</span>`
+          : `<span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200">Belum Diambil</span>`;
+
+        const ttdHtml = (isDone && isSafeImageSrc(r.link_ttd))
+          ? `<img src="${escapeHtml(r.link_ttd)}" alt="TTD" class="mx-auto max-h-9 object-contain">`
+          : `<span class="text-xs text-slate-300">-</span>`;
+
+        const aksiHtml = isDone
+          ? `<div class="flex justify-center gap-1.5">
+               <button onclick="openRaporModal(${idx})" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold">Ubah</button>
+               <button onclick="hapusRapor(${idx})" class="px-2.5 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 text-xs font-semibold">Hapus</button>
+             </div>`
+          : `<button onclick="openRaporModal(${idx})" class="px-3 py-1.5 rounded-lg bg-sidebar hover:bg-[#1d5c44] text-white text-xs font-semibold transition">Isi &amp; TTD</button>`;
+
+        return `
+          <tr class="hover:bg-slate-50/80">
+            <td class="p-3 text-center text-xs text-slate-500">${idx + 1}</td>
+            <td class="p-3">
+              <div class="font-semibold text-slate-800">${escapeHtml(r.nama)}</div>
+              <div class="text-xs text-slate-400">${escapeHtml(r.nis)} • ${escapeHtml(r.lp)}</div>
+            </td>
+            <td class="p-3 text-center">${badge}</td>
+            <td class="p-3 text-xs">
+              ${isDone
+                ? `<div class="font-semibold text-slate-800">${escapeHtml(r.nama_penerima)}</div><div class="text-slate-500">${escapeHtml(r.hubungan)}</div>`
+                : `<span class="text-slate-300">-</span>`}
+            </td>
+            <td class="p-3 text-center text-xs">${isDone ? escapeHtml(r.tanggal) : '<span class="text-slate-300">-</span>'}</td>
+            <td class="p-2 text-center bg-white">${ttdHtml}</td>
+            <td class="p-3 text-center no-print">${aksiHtml}</td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    // --- KANVAS TANDA TANGAN DIGITAL (MOUSE & LAYAR SENTUH) ---
+    function initTtdCanvas() {
+      const canvas = document.getElementById("ttdCanvas");
+      const ctx = canvas.getContext("2d");
+
+      function getPos(e) {
+        const rect = canvas.getBoundingClientRect();
+        return {
+          x: (e.clientX - rect.left) * (canvas.width / rect.width),
+          y: (e.clientY - rect.top) * (canvas.height / rect.height)
+        };
+      }
+
+      canvas.addEventListener("pointerdown", (e) => {
+        e.preventDefault();
+        canvas.setPointerCapture(e.pointerId);
+        isDrawingTtd = true;
+        const pos = getPos(e);
+        ctx.strokeStyle = "#0f172a";
+        ctx.lineWidth = 2.6;
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+        ctx.beginPath();
+        ctx.moveTo(pos.x, pos.y);
+      });
+
+      canvas.addEventListener("pointermove", (e) => {
+        if (!isDrawingTtd) return;
+        e.preventDefault();
+        const pos = getPos(e);
+        ctx.lineTo(pos.x, pos.y);
+        ctx.stroke();
+        ttdHasStroke = true;
+        document.getElementById("ttdStatusHint").innerText = "Tanda tangan siap disimpan.";
+      });
+
+      const stopDraw = () => { isDrawingTtd = false; };
+      canvas.addEventListener("pointerup", stopDraw);
+      canvas.addEventListener("pointercancel", stopDraw);
+      canvas.addEventListener("pointerleave", stopDraw);
+    }
+
+    function clearTtd() {
+      const canvas = document.getElementById("ttdCanvas");
+      const ctx = canvas.getContext("2d");
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ttdHasStroke = false;
+      existingTtdData = "";
+      document.getElementById("ttdStatusHint").innerText = "Goreskan tanda tangan di kotak putih menggunakan jari (HP/tablet) atau mouse.";
+    }
+
+    function getCompactTtdDataUrl() {
+      if (!ttdHasStroke && existingTtdData) return existingTtdData;
+      const src = document.getElementById("ttdCanvas");
+      const off = document.createElement("canvas");
+      off.width = 280;
+      off.height = 100;
+      const octx = off.getContext("2d");
+      octx.fillStyle = "#ffffff";
+      octx.fillRect(0, 0, off.width, off.height);
+      octx.drawImage(src, 0, 0, off.width, off.height);
+
+      let dataUrl = off.toDataURL("image/png");
+      if (dataUrl.length > 45000) {
+        dataUrl = off.toDataURL("image/jpeg", 0.65);
+      }
+      return dataUrl;
+    }
+
+    function openRaporModal(idx) {
+      const item = currentRaporFiltered[idx];
+      if (!item) return;
+      activeRaporItem = item;
+
+      const kelas = document.getElementById("raporKelas").value;
+      const tapel = document.getElementById("raporTapel").value.trim() || "2026-2027";
+      const semester = document.getElementById("raporSemester").value;
+      const isEdit = item.status_ambil === "Sudah Diambil";
+
+      document.getElementById("raporModalTitle").innerText = isEdit ? "Ubah Tanda Terima Rapor" : "Isi Tanda Terima Rapor";
+      document.getElementById("raporModalInfo").innerText = `Kelas ${kelas} • Semester ${semester} • TA ${tapel}`;
+      document.getElementById("raporModalNama").innerText = `${item.nama} (${item.nis})`;
+      document.getElementById("raporModalTgl").value = item.tanggal || defaultTgl;
+      document.getElementById("raporModalPenerima").value = item.nama_penerima || item.nama_ortu || "";
+      document.getElementById("raporModalHubungan").value = item.hubungan || "Ibu";
+
+      clearTtd();
+      if (isEdit && isSafeImageSrc(item.link_ttd)) {
+        existingTtdData = item.link_ttd;
+        const canvas = document.getElementById("ttdCanvas");
+        const ctx = canvas.getContext("2d");
+        const img = new Image();
+        img.onload = () => {
+          ctx.fillStyle = "#ffffff";
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        };
+        img.src = item.link_ttd;
+        document.getElementById("ttdStatusHint").innerText = "Tanda tangan lama dimuat. Klik Ulangi jika ingin tanda tangan baru.";
+      }
+
+      const modal = document.getElementById("raporModal");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    }
+
+    function closeRaporModal() {
+      const modal = document.getElementById("raporModal");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+      activeRaporItem = null;
+    }
+
+    document.getElementById("raporForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!activeRaporItem) return;
+
+      if (!ttdHasStroke && !existingTtdData) {
+        alert("Silakan isi tanda tangan digital terlebih dahulu.");
+        return;
+      }
+
+      const btn = document.getElementById("btnSimpanRapor");
+      btn.disabled = true; btn.innerText = "Menyimpan...";
+
+      const ttdData = getCompactTtdDataUrl();
+      try {
+        const res = await fetch(GAS_URL, {
+          method: "POST",
+          body: JSON.stringify({
+            action: "simpanRapor",
+            tahun_ajaran: document.getElementById("raporTapel").value.trim() || "2026-2027",
+            semester: document.getElementById("raporSemester").value,
+            tanggal: document.getElementById("raporModalTgl").value,
+            kelas: document.getElementById("raporKelas").value,
+            nis: activeRaporItem.nis,
+            nama_siswa: activeRaporItem.nama,
+            nama_penerima: document.getElementById("raporModalPenerima").value.trim(),
+            hubungan: document.getElementById("raporModalHubungan").value,
+            ttd_data: ttdData
+          })
+        });
+        const result = await res.json();
+        alert(result.message);
+        if (result.status === "success") {
+          closeRaporModal();
+          await loadRapor();
+        }
+      } catch (_) {
+        alert("Gagal menyimpan tanda terima rapor.");
+      } finally {
+        btn.disabled = false; btn.innerText = "Simpan Tanda Terima";
+      }
+    });
+
+    async function hapusRapor(idx) {
+      const item = currentRaporFiltered[idx];
+      if (!item) return;
+      if (!confirm(`Batalkan tanda terima rapor atas nama ${item.nama}?`)) return;
+
+      try {
+        const res = await fetch(GAS_URL, {
+          method: "POST",
+          body: JSON.stringify({
+            action: "hapusRapor",
+            tahun_ajaran: document.getElementById("raporTapel").value.trim() || "2026-2027",
+            semester: document.getElementById("raporSemester").value,
+            kelas: document.getElementById("raporKelas").value,
+            nis: item.nis
+          })
+        });
+        const result = await res.json();
+        alert(result.message);
+        if (result.status === "success") {
+          await loadRapor();
+        }
+      } catch (_) {
+        alert("Gagal membatalkan data tanda terima rapor.");
+      }
+    }
+
+    function exportRaporExcel() {
+      const kelas = document.getElementById("raporKelas").value;
+      const tapel = document.getElementById("raporTapel").value.trim() || "2026-2027";
+      const semester = document.getElementById("raporSemester").value;
+
+      let csv = "\uFEFFNo,NIS,Nama Siswa,L/P,Status Ambil,Tanggal Ambil,Nama Penerima,Hubungan,Tahun Ajaran,Semester\n";
+      currentRapor.forEach((r, i) => {
+        const esc = v => String(v || "").replace(/"/g, '""');
+        csv += `${i + 1},"${esc(r.nis)}","${esc(r.nama)}",${r.lp},"${esc(r.status_ambil)}","${esc(r.tanggal)}","${esc(r.nama_penerima)}","${esc(r.hubungan)}","${esc(tapel)}","${esc(semester)}"\n`;
+      });
+
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `Tanda_Terima_Rapor_Kelas_${kelas}_${semester}_${tapel}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function printRapor() {
+      updateRaporPrintHeaderFooter();
+      window.print();
+    }
+
     // ================= LOGOUT =================
     function logout() {
       currentUser = null;
       currentSiswa = [];
       currentRekap = [];
       currentCetakData = [];
+      currentRapor = [];
+      currentRaporFiltered = [];
+      activeRaporItem = null;
       Object.values(STORAGE_KEYS).forEach(key => localStorage.removeItem(key));
 
       document.getElementById("appSection").classList.add("hidden");
@@ -1167,6 +1659,7 @@
       document.getElementById("tglAbsen").value = defaultTgl;
       document.getElementById("rekapBulan").value = defaultBulan;
       document.getElementById("cetakBulan").value = defaultBulan;
+      closeRaporModal();
       toggleSidebar(false);
     }
   </script>
