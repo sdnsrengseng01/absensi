@@ -280,6 +280,22 @@
         print-color-adjust: exact !important;
       }
     }
+    @media print {
+      /* Matikan efek berat yang memperlambat proses preview */
+      *, *::before, *::after {
+        box-shadow: none !important;
+        text-shadow: none !important;
+        transition: none !important;
+        animation: none !important;
+        backdrop-filter: none !important;
+      }
+      /* Cukup terapkan cetak warna di level wadah tabel agar lebih ringan */
+      .blangko-table,
+      .print-fit {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+    }
   </style>
   <!-- Aturan @page dinamis: otomatis berganti F4 Portrait vs F4 Landscape sesuai menu -->
   <style id="dynamicPageStyle">
