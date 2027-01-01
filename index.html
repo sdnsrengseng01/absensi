@@ -1923,6 +1923,20 @@
     document.getElementById("raporTapel").addEventListener("input", e => localStorage.setItem(STORAGE_KEYS.tapelRapor, e.target.value));
     document.getElementById("raporSemester").addEventListener("change", e => localStorage.setItem(STORAGE_KEYS.semRapor, e.target.value));
 
+    document.getElementById("dashChartBulan").value = defaultBulan;
+    document.getElementById("dashChartMode").addEventListener("change", e => {
+      localStorage.setItem(STORAGE_KEYS.dashChartMode, e.target.value);
+      const isAll = e.target.value === "ALL";
+      const bulanEl = document.getElementById("dashChartBulan");
+      bulanEl.disabled = isAll;
+      bulanEl.classList.toggle("opacity-50", isAll);
+      if (currentUser) loadDashboardCharts();
+    });
+    document.getElementById("dashChartBulan").addEventListener("change", e => {
+      localStorage.setItem(STORAGE_KEYS.dashChartBulan, e.target.value);
+      if (currentUser) loadDashboardCharts();
+    });
+
     renderLogos();
     loadKopConfig();
     initTtdCanvas();
@@ -2047,6 +2061,13 @@
       if (savedKelasCetak && kelasList.includes(savedKelasCetak)) document.getElementById("cetakKelas").value = savedKelasCetak;
       if (savedKelasRapor && kelasList.includes(savedKelasRapor)) document.getElementById("raporKelas").value = savedKelasRapor;
 
+      const savedDashMode = localStorage.getItem(STORAGE_KEYS.dashChartMode) || "BULAN";
+      const savedDashBulan = localStorage.getItem(STORAGE_KEYS.dashChartBulan) || defaultBulan;
+      document.getElementById("dashChartMode").value = savedDashMode;
+      document.getElementById("dashChartBulan").value = savedDashBulan;
+      document.getElementById("dashChartBulan").disabled = savedDashMode === "ALL";
+      document.getElementById("dashChartBulan").classList.toggle("opacity-50", savedDashMode === "ALL");
+
       loadKopConfig();
       loadPrintMeta();
       switchTab(targetTab);
@@ -2090,7 +2111,10 @@
         btn.classList.toggle("nav-item-inactive", !isActive);
       });
 
-      if (tab === "dashboard") loadDashboardStats();
+      if (tab === "dashboard") {
+        loadDashboardStats();
+        loadDashboardCharts();
+      }
       else if (tab === "input") loadSiswa();
       else if (tab === "rekap") loadRekap();
       else if (tab === "cetak") loadCetak();
@@ -2148,6 +2172,189 @@
       } catch (_) {
         document.getElementById("dashStatusNote").innerText = "Tidak dapat memuat ringkasan dari server.";
       }
+    }
+
+    async function loadDashboardCharts() {
+      if (!currentUser) return;
+      const reqActorId = currentUser.id_guru;
+      const mode = document.getElementById("dashChartMode").value || "BULAN";
+      const bulanVal = mode === "ALL"
+        ? "ALL"
+        : (document.getElementById("dashChartBulan").value || defaultBulan);
+      const mapelVal = normalizeRole(currentUser.role) === "guru_mapel"
+        ? (currentUser.mapel || "Harian")
+        : "Harian";
+
+      const barNote = document.getElementById("dashChartBarNote");
+      const barBadge = document.getElementById("dashChartBarBadge");
+      barBadge.textContent = mode === "ALL" ? "Semua Periode" : formatBulanLabel(bulanVal);
+      barNote.classList.remove("hidden");
+      barNote.textContent = "Memuat data grafik kehadiran...";
+
+      try {
+        const res = await fetch(GAS_URL, {
+          method: "POST",
+          body: JSON.stringify({
+            action: "getDashboardKehadiran",
+            actor_id: reqActorId,
+            bulan: bulanVal,
+            mapel: mapelVal
+          })
+        });
+        const json = await res.json();
+        if (!currentUser || currentUser.id_guru !== reqActorId) return;
+
+        if (json.status !== "success") {
+          barNote.textContent = json.message || "Gagal memuat grafik. Pastikan Code.gs sudah diperbarui & di-deploy versi baru.";
+          return;
+        }
+        renderDashboardCharts(json);
+      } catch (_) {
+        if (!currentUser || currentUser.id_guru !== reqActorId) return;
+        barNote.textContent = "Tidak dapat terhubung ke server GAS untuk memuat grafik.";
+      }
+    }
+
+    function renderDashboardCharts(resp) {
+      const perKelas = Array.isArray(resp.per_kelas) ? resp.per_kelas : [];
+      const summary = resp.summary || { H: 0, S: 0, I: 0, A: 0, total: 0, persen_hadir: 0, persen_tidak_hadir: 0 };
+      const meta = resp.meta || {};
+
+      const isAllScope = meta.scope === "Seluruh Kelas";
+      document.getElementById("dashChartBarTitle").textContent = isAllScope
+        ? "Persentase Kehadiran per Kelas (Seluruh Kelas)"
+        : "Persentase Kehadiran Kelas Ampuan";
+      document.getElementById("dashChartBarBadge").textContent =
+        (!meta.bulan || String(meta.bulan).toUpperCase() === "ALL")
+          ? "Semua Periode"
+          : formatBulanLabel(meta.bulan);
+      document.getElementById("dashChartDonutBadge").textContent = meta.scope || "Kehadiran";
+
+      const pHadir = Number(summary.persen_hadir || 0);
+      const pTidak = Number(summary.persen_tidak_hadir || 0);
+      document.getElementById("dashKpiHadir").textContent = `${pHadir.toFixed(1)}%`;
+      document.getElementById("dashKpiAbsen").textContent = `${pTidak.toFixed(1)}%`;
+
+      const barNote = document.getElementById("dashChartBarNote");
+      if (perKelas.length === 0) {
+        barNote.classList.remove("hidden");
+        barNote.textContent = "Belum ada kelas aktif yang terhubung ke akun ini.";
+      } else if (Number(summary.total || 0) === 0) {
+        barNote.classList.remove("hidden");
+        barNote.textContent = "Belum ada catatan absensi tersimpan pada periode yang dipilih.";
+      } else {
+        barNote.classList.add("hidden");
+        barNote.textContent = "";
+      }
+
+      // 1. Grouped Bar Chart (Biru: Hadir, Oranye: Tidak Hadir S+I+A)
+      if (chartBarKelas) chartBarKelas.destroy();
+      const ctxBar = document.getElementById("canvasKehadiranKelas").getContext("2d");
+      chartBarKelas = new Chart(ctxBar, {
+        type: "bar",
+        data: {
+          labels: perKelas.map(item => formatKelasLabel(item.kelas)),
+          datasets: [
+            {
+              label: "Hadir (%)",
+              data: perKelas.map(item => Number(item.persen_hadir || 0)),
+              backgroundColor: "#1b3ea8",
+              borderRadius: { topLeft: 6, topRight: 6 },
+              borderSkipped: "bottom",
+              maxBarThickness: 40
+            },
+            {
+              label: "Tidak Hadir / S+I+A (%)",
+              data: perKelas.map(item => Number(item.persen_tidak_hadir || 0)),
+              backgroundColor: "#f59e0b",
+              borderRadius: { topLeft: 6, topRight: 6 },
+              borderSkipped: "bottom",
+              maxBarThickness: 40
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            x: {
+              grid: { color: "#f1f5f9" },
+              ticks: { color: "#475569", font: { size: 12 } }
+            },
+            y: {
+              min: 0,
+              max: 100,
+              grid: { color: "#e5e7eb" },
+              ticks: {
+                stepSize: 20,
+                color: "#64748b",
+                font: { size: 11 },
+                callback: val => val + "%"
+              }
+            }
+          },
+          plugins: {
+            legend: {
+              position: "bottom",
+              labels: {
+                color: "#334155",
+                boxWidth: 26,
+                boxHeight: 10,
+                padding: 16,
+                font: { size: 12 }
+              }
+            },
+            tooltip: {
+              callbacks: {
+                label: ctx => ` ${ctx.dataset.label}: ${Number(ctx.parsed.y || 0).toFixed(1)}%`,
+                afterBody: items => {
+                  const idx = items && items[0] ? items[0].dataIndex : -1;
+                  const item = perKelas[idx];
+                  if (!item) return "";
+                  return `H: ${item.H} | S: ${item.S} | I: ${item.I} | A: ${item.A} (Total: ${item.total})`;
+                }
+              }
+            }
+          }
+        }
+      });
+
+      // 2. Doughnut Chart (Biru: Hadir, Hijau Zamrud: Tidak Hadir S+I+A)
+      if (chartDonutTotal) chartDonutTotal.destroy();
+      const ctxDonut = document.getElementById("canvasProporsiKehadiran").getContext("2d");
+      const hasData = Number(summary.total || 0) > 0;
+
+      chartDonutTotal = new Chart(ctxDonut, {
+        type: "doughnut",
+        data: {
+          labels: hasData ? ["Hadir", "Tidak Hadir (S/I/A)"] : ["Belum Ada Data"],
+          datasets: [{
+            data: hasData ? [pHadir, pTidak] : [100],
+            backgroundColor: hasData ? ["#1b3ea8", "#00c48c"] : ["#e2e8f0"],
+            borderWidth: 0,
+            hoverOffset: hasData ? 4 : 0
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: "76%",
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                label: ctx => {
+                  if (!hasData) return " Belum ada catatan absensi";
+                  if (ctx.dataIndex === 0) {
+                    return ` Hadir: ${pHadir.toFixed(1)}% (${summary.H} catatan)`;
+                  }
+                  return ` Tidak Hadir: ${pTidak.toFixed(1)}% (S:${summary.S}, I:${summary.I}, A:${summary.A})`;
+                }
+              }
+            }
+          }
+        }
+      });
     }
 
     // ================= INPUT ABSENSI =================
@@ -3594,6 +3801,18 @@
       document.getElementById("tglAbsen").value = defaultTgl;
       document.getElementById("rekapBulan").value = defaultBulan;
       document.getElementById("cetakBulan").value = defaultBulan;
+      if (chartBarKelas) { chartBarKelas.destroy(); chartBarKelas = null; }
+      if (chartDonutTotal) { chartDonutTotal.destroy(); chartDonutTotal = null; }
+      document.getElementById("dashChartMode").value = "BULAN";
+      document.getElementById("dashChartBulan").value = defaultBulan;
+      document.getElementById("dashChartBulan").disabled = false;
+      document.getElementById("dashChartBulan").classList.remove("opacity-50");
+      document.getElementById("dashKpiHadir").textContent = "0.0%";
+      document.getElementById("dashKpiAbsen").textContent = "0.0%";
+      document.getElementById("dashChartBarBadge").textContent = "-";
+      document.getElementById("dashChartDonutBadge").textContent = "-";
+      document.getElementById("dashChartBarNote").classList.add("hidden");
+      document.getElementById("dashChartBarNote").textContent = "";
       setPrintPageMode("landscape");
       resetOnePageVars();
       closeRaporModal();
