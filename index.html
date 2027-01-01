@@ -1407,7 +1407,9 @@
       tapelRapor: "absensi_tapel_rapor",
       semRapor: "absensi_sem_rapor",
       printMeta: "absensi_print_meta",
-      kopSurat: "absensi_kop_surat"
+      kopSurat: "absensi_kop_surat",
+      dashChartMode: "absensi_dash_chart_mode",
+      dashChartBulan: "absensi_dash_chart_bulan"
     };
 
     const PAGE_META = {
@@ -1432,6 +1434,8 @@
     let currentRaporFiltered = [];
     let currentRaporKelasSummary = [];
     let kopConfig = { ...DEFAULT_KOP };
+    let chartBarKelas = null;
+    let chartDonutTotal = null;
 
     // State Data Master & Akun
     let masterSubTab = "siswa";
