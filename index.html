@@ -9,6 +9,19 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
+    :root {
+      --rapor-font: 9.5px;
+      --rapor-pad-y: 3.5px;
+      --rapor-pad-x: 5px;
+      --rapor-ttd-h: 24px;
+      --rapor-sig-h: 48px;
+      --rapor-line-h: 1.2;
+      --rapor-kop-mb: 6px;
+      --rapor-title-mb: 6px;
+      --rapor-footer-mt: 12px;
+      --rapor-zoom: 1;
+    }
+
     body {
       font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
       background-color: #f4f7f6;
@@ -49,41 +62,201 @@
       line-height: 1.25;
     }
 
+    /* Styling Kop Surat Resmi */
+    .kop-surat {
+      font-family: "Times New Roman", Times, Georgia, serif;
+      color: #000000;
+      border-bottom: 3px solid #000000;
+      padding-bottom: 5px;
+      position: relative;
+      margin-bottom: var(--rapor-kop-mb);
+    }
+    .kop-surat::after {
+      content: "";
+      display: block;
+      border-bottom: 1px solid #000000;
+      margin-top: 2px;
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: -5px;
+    }
+    .kop-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .kop-logo-slot {
+      width: 64px;
+      height: 64px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .kop-logo-slot img {
+      max-width: 64px;
+      max-height: 64px;
+      object-fit: contain;
+    }
+    .kop-text {
+      flex: 1;
+      text-align: center;
+      line-height: 1.18;
+    }
+    .kop-line-1 { font-size: 12.5px; font-weight: 600; letter-spacing: 0.3px; }
+    .kop-line-2 { font-size: 13.5px; font-weight: 700; letter-spacing: 0.4px; }
+    .kop-line-3 { font-size: 17px; font-weight: 800; letter-spacing: 0.5px; margin-top: 1px; }
+    .kop-line-4 { font-size: 10px; margin-top: 2px; font-weight: 400; }
+    .kop-line-5 { font-size: 9.5px; font-weight: 400; }
+
+    /* Tabel resmi rapor & rekap ringkasan kelas */
+    .official-table {
+      border-collapse: collapse;
+      width: 100%;
+    }
+
     @media print {
-      @page { size: 330mm 215mm; margin: 8mm; }
-      body { background: #ffffff !important; }
+      html, body {
+        background: #ffffff !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
       .no-print { display: none !important; }
       #mainContent { margin-left: 0 !important; padding: 0 !important; }
+      #mainContent main {
+        max-width: none !important;
+        width: 100% !important;
+        margin: 0 !important;
+        padding: 0 !important;
+      }
       .print-card {
         border: none !important;
         box-shadow: none !important;
         padding: 0 !important;
         border-radius: 0 !important;
         overflow: visible !important;
+        background: #ffffff !important;
+      }
+      .print-scroll-reset {
+        overflow: visible !important;
       }
       .print-fit {
         min-width: 0 !important;
         width: 100% !important;
       }
+
+      /* Cetak Blangko 01-31 (F4 Landscape) */
       .blangko-table th,
       .blangko-table td {
         font-size: 9px;
         padding: 2.5px 2px;
       }
+
+      /* Tanda Terima Rapor & Ringkasan F4 Portrait FIX 1 LEMBAR */
+      body[data-print-mode="rapor-portrait"] .onepage-sheet,
+      body[data-print-mode="rekap-portrait"] .onepage-sheet {
+        width: 100% !important;
+        box-sizing: border-box !important;
+        zoom: var(--rapor-zoom);
+        max-height: 314mm !important;
+        overflow: hidden !important;
+        page-break-inside: avoid !important;
+        break-inside: avoid !important;
+        page-break-after: avoid !important;
+        break-after: avoid !important;
+      }
+
+      .kop-surat {
+        margin-bottom: var(--rapor-kop-mb) !important;
+        padding-bottom: 4px !important;
+      }
+      .kop-logo-slot { width: 54px !important; height: 54px !important; }
+      .kop-logo-slot img { max-width: 54px !important; max-height: 54px !important; }
+      .kop-line-1 { font-size: 11px !important; }
+      .kop-line-2 { font-size: 12px !important; }
+      .kop-line-3 { font-size: 15px !important; }
+      .kop-line-4 { font-size: 9px !important; }
+      .kop-line-5 { font-size: 8.5px !important; }
+
+      .official-title-block {
+        margin-top: 8px !important;
+        margin-bottom: var(--rapor-title-mb) !important;
+        font-family: "Times New Roman", Times, Georgia, serif !important;
+        color: #000000 !important;
+      }
+
+      .rapor-print-table {
+        border-collapse: collapse !important;
+        width: 100% !important;
+        font-family: Arial, sans-serif !important;
+        table-layout: auto !important;
+      }
+      .rapor-print-table thead { display: table-header-group; }
+      .rapor-print-table tr {
+        page-break-inside: avoid !important;
+        break-inside: avoid !important;
+      }
       .rapor-print-table th,
       .rapor-print-table td {
         border: 1px solid #000000 !important;
-        padding: 4px 6px !important;
-        font-size: 10px !important;
+        padding: var(--rapor-pad-y) var(--rapor-pad-x) !important;
+        font-size: var(--rapor-font) !important;
+        line-height: var(--rapor-line-h) !important;
+        color: #000000 !important;
+        background: #ffffff !important;
+        vertical-align: middle !important;
+      }
+      .rapor-print-table th {
+        background: #f1f5f9 !important;
+        font-weight: 700 !important;
+        text-transform: uppercase !important;
+      }
+      .rapor-ttd-img {
+        max-height: var(--rapor-ttd-h) !important;
+        width: auto !important;
+        margin: 0 auto !important;
+      }
+      .rapor-print-footer {
+        display: flex !important;
+        margin-top: var(--rapor-footer-mt) !important;
+        page-break-inside: avoid !important;
+        break-inside: avoid !important;
+        font-family: "Times New Roman", Times, Georgia, serif !important;
+        font-size: 10.5px !important;
+        color: #000000 !important;
+      }
+      .rapor-sig-spacer {
+        height: var(--rapor-sig-h) !important;
+      }
+      .print-show-flex { display: flex !important; }
+      .print-show-block { display: block !important; }
+      .print-inline-only { display: inline !important; }
+      .print-badge-flat {
+        border: none !important;
+        background: transparent !important;
+        padding: 0 !important;
+        color: #000000 !important;
+        font-weight: 600 !important;
+      }
+      .print-sub-inline {
+        display: inline !important;
+        font-size: inherit !important;
         color: #000000 !important;
       }
       #rekapPrintHeader { display: block !important; }
-      #raporPrintHeader { display: block !important; }
-      #raporPrintFooter { display: flex !important; }
     }
+    .print-inline-only { display: none; }
+  </style>
+  <!-- Aturan @page dinamis: otomatis berganti F4 Portrait vs F4 Landscape sesuai menu -->
+  <style id="dynamicPageStyle">
+    @media print { @page { size: 330mm 215mm; margin: 8mm; } }
   </style>
 </head>
-<body class="text-slate-800 antialiased">
+<body class="text-slate-800 antialiased" data-print-mode="landscape">
 
   <!-- ================= HALAMAN LOGIN ================= -->
   <div id="loginSection" class="min-h-screen flex items-center justify-center p-4 bg-[#f4f7f6]">
@@ -97,7 +270,7 @@
       </div>
 
       <form id="loginForm" class="p-6 space-y-4">
-        <p class="text-sm text-slate-500">Masuk menggunakan akun Admin, Guru, atau Tendik sesuai hak akses kelas.</p>
+        <p class="text-sm text-slate-500">Masuk menggunakan akun Admin, Kepala Sekolah, Guru, atau Tendik sesuai hak akses.</p>
         <div>
           <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wide mb-1.5">Username</label>
           <input type="text" id="username" required autocomplete="username"
@@ -361,50 +534,137 @@
 
         <!-- ================= VIEW 3: REKAP BULANAN ================= -->
         <section id="view-rekap" class="hidden space-y-4">
+          <!-- Bar Filter (Kelas disembunyikan otomatis untuk Admin & Kepsek) -->
           <div class="bg-white rounded-2xl border border-slate-200 p-4 md:p-5 shadow-sm grid grid-cols-1 md:grid-cols-3 gap-3 no-print">
             <div>
               <label class="block text-xs font-semibold text-slate-500 mb-1">Pilih Bulan</label>
               <input type="month" id="rekapBulan" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-emerald-700">
             </div>
-            <div>
+            <div id="rekapKelasWrap">
               <label class="block text-xs font-semibold text-slate-500 mb-1">Pilih Kelas</label>
               <select id="rekapKelas" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white focus:outline-none focus:border-emerald-700"></select>
+            </div>
+            <div id="rekapAdminNotice" class="hidden flex items-end">
+              <div class="w-full rounded-xl bg-emerald-50 border border-emerald-200 px-3 py-2 text-xs text-emerald-900">
+                Mode <strong>Admin / Kepsek</strong>: Menampilkan <strong>persentase per kelas</strong> saja (tanpa rincian per siswa).
+              </div>
             </div>
             <div class="flex items-end">
               <button onclick="loadRekap()" class="w-full bg-sidebar hover:bg-[#1d5c44] text-white py-2 rounded-xl text-sm font-semibold transition">Tampilkan Rekap</button>
             </div>
           </div>
 
-          <div id="rekapPrintHeader" class="hidden mb-4 text-center border-b border-slate-300 pb-3">
-            <h2 class="text-lg font-bold">REKAPITULASI KEHADIRAN SISWA — SD NEGERI SRENGSENG 01</h2>
-            <p id="rekapPrintSub" class="text-sm text-slate-600"></p>
-          </div>
-
-          <div id="rekapContainer" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden hidden print-card">
-            <div class="p-4 bg-slate-50 border-b border-slate-200 flex justify-between items-center gap-2 flex-wrap no-print">
-              <span id="rekapMetaText" class="text-xs font-semibold text-slate-600">Hasil Rekapitulasi</span>
-              <div class="flex gap-2">
-                <button onclick="exportExcel()" class="bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold px-3.5 py-2 rounded-xl transition">Export Excel (CSV)</button>
-                <button onclick="window.print()" class="bg-slate-700 hover:bg-slate-800 text-white text-xs font-semibold px-3.5 py-2 rounded-xl transition">Cetak F4 / PDF</button>
+          <!-- === SUBVIEW REKAP: ADMIN & KEPSEK (HANYA PERSENTASE PER KELAS) === -->
+          <div id="rekapKelasSummaryWrap" class="hidden space-y-4">
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-3 no-print">
+              <div class="bg-white rounded-xl border border-slate-200 p-3.5 shadow-sm">
+                <div class="text-xs text-slate-500">Total Kelas</div>
+                <div id="rekapSumTotalKelas" class="text-2xl font-bold text-slate-800 mt-0.5">0</div>
+              </div>
+              <div class="bg-white rounded-xl border border-slate-200 p-3.5 shadow-sm">
+                <div class="text-xs text-slate-500">Total Siswa Aktif</div>
+                <div id="rekapSumTotalSiswa" class="text-2xl font-bold text-slate-800 mt-0.5">0</div>
+              </div>
+              <div class="bg-white rounded-xl border border-slate-200 p-3.5 shadow-sm">
+                <div class="text-xs text-slate-500">Kehadiran Sekolah</div>
+                <div id="rekapSumPersen" class="text-2xl font-bold text-emerald-700 mt-0.5">-</div>
+              </div>
+              <div class="bg-white rounded-xl border border-slate-200 p-3.5 shadow-sm">
+                <div class="text-xs text-slate-500">Kelas Sudah Terisi</div>
+                <div id="rekapSumTerisi" class="text-2xl font-bold text-teal-800 mt-0.5">0 / 0</div>
               </div>
             </div>
-            <div class="overflow-x-auto">
-              <table class="w-full text-left text-sm">
-                <thead class="bg-slate-50 border-b border-slate-200 text-slate-600 text-xs uppercase tracking-wider">
-                  <tr>
-                    <th class="p-3">No</th>
-                    <th class="p-3">NIPD / NIS</th>
-                    <th class="p-3">Nama Siswa</th>
-                    <th class="p-3 text-center">L/P</th>
-                    <th class="p-3 text-center text-emerald-700">H</th>
-                    <th class="p-3 text-center text-amber-600">S</th>
-                    <th class="p-3 text-center text-blue-600">I</th>
-                    <th class="p-3 text-center text-red-600">A</th>
-                    <th class="p-3 text-center">% Hadir</th>
-                  </tr>
-                </thead>
-                <tbody id="rekapList" class="divide-y divide-slate-100"></tbody>
-              </table>
+
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden print-card">
+              <div class="p-4 bg-slate-50 border-b border-slate-200 flex justify-between items-center gap-2 flex-wrap no-print">
+                <span id="rekapSumMetaText" class="text-xs font-semibold text-slate-600">Rekap Persentase Kehadiran Per Kelas</span>
+                <div class="flex gap-2">
+                  <button onclick="exportRekapKelasCsv()" class="bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold px-3.5 py-2 rounded-xl transition">Export Excel (CSV)</button>
+                  <button onclick="printRekapSummary()" class="bg-slate-700 hover:bg-slate-800 text-white text-xs font-semibold px-3.5 py-2 rounded-xl transition">Cetak F4 Portrait (1 Lembar)</button>
+                </div>
+              </div>
+
+              <div id="rekapOnePageSheet" class="p-5 print-card onepage-sheet">
+                <div id="rekapKopSlot"></div>
+
+                <div class="official-title-block text-center uppercase font-bold leading-snug mt-4 mb-3">
+                  <div class="text-sm md:text-base">REKAPITULASI PERSENTASE KEHADIRAN PER KELAS</div>
+                  <div id="rekapSumPrintSub" class="text-xs md:text-sm font-semibold mt-0.5"></div>
+                </div>
+
+                <div class="overflow-x-auto print-scroll-reset">
+                  <table class="w-full text-left text-sm rapor-print-table">
+                    <thead class="bg-slate-50 border-b border-slate-200 text-slate-600 text-xs uppercase tracking-wider">
+                      <tr>
+                        <th class="p-2.5 text-center w-10">No</th>
+                        <th class="p-2.5">Kelas</th>
+                        <th class="p-2.5 text-center w-24">Jml Siswa</th>
+                        <th class="p-2.5 text-center w-20 text-emerald-700">Hadir (H)</th>
+                        <th class="p-2.5 text-center w-20 text-amber-600">Sakit (S)</th>
+                        <th class="p-2.5 text-center w-20 text-blue-600">Izin (I)</th>
+                        <th class="p-2.5 text-center w-20 text-red-600">Alpa (A)</th>
+                        <th class="p-2.5 text-center w-36">% Kehadiran</th>
+                        <th class="p-2.5 text-center w-32">Kategori</th>
+                      </tr>
+                    </thead>
+                    <tbody id="rekapKelasSummaryBody" class="divide-y divide-slate-100"></tbody>
+                    <tfoot id="rekapKelasSummaryFoot" class="bg-slate-50 border-t-2 border-slate-300 font-bold"></tfoot>
+                  </table>
+                </div>
+
+                <div id="rekapSumPrintFooter" class="hidden rapor-print-footer justify-between mt-7 px-8 text-center">
+                  <div>
+                    <div>Mengetahui,</div>
+                    <div class="ttd-jabatan-kepsek">Plt. Kepala SD Negeri Srengseng 01</div>
+                    <div class="rapor-sig-spacer"></div>
+                    <div class="ttd-nama-kepsek font-bold underline">Asih Meiyanti, M.Pd</div>
+                    <div class="ttd-nip-kepsek">NIP. 198205132008012018</div>
+                  </div>
+                  <div>
+                    <div>Jakarta, <span class="ttd-tgl-surat">..............................</span></div>
+                    <div id="rekapSumActorLabel">Administrator Sekolah</div>
+                    <div class="rapor-sig-spacer"></div>
+                    <div id="rekapSumActorName" class="font-bold underline">-</div>
+                    <div id="rekapSumActorNip"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- === SUBVIEW REKAP: GURU & TENDIK (PER SISWA) === -->
+          <div id="rekapPerSiswaWrap" class="hidden space-y-4">
+            <div id="rekapPrintHeader" class="hidden mb-4 text-center border-b border-slate-300 pb-3">
+              <h2 class="text-lg font-bold">REKAPITULASI KEHADIRAN SISWA — SD NEGERI SRENGSENG 01</h2>
+              <p id="rekapPrintSub" class="text-sm text-slate-600"></p>
+            </div>
+
+            <div id="rekapContainer" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden hidden print-card">
+              <div class="p-4 bg-slate-50 border-b border-slate-200 flex justify-between items-center gap-2 flex-wrap no-print">
+                <span id="rekapMetaText" class="text-xs font-semibold text-slate-600">Hasil Rekapitulasi</span>
+                <div class="flex gap-2">
+                  <button onclick="exportExcel()" class="bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold px-3.5 py-2 rounded-xl transition">Export Excel (CSV)</button>
+                  <button onclick="printRekapSiswa()" class="bg-slate-700 hover:bg-slate-800 text-white text-xs font-semibold px-3.5 py-2 rounded-xl transition">Cetak F4 / PDF</button>
+                </div>
+              </div>
+              <div class="overflow-x-auto print-scroll-reset">
+                <table class="w-full text-left text-sm">
+                  <thead class="bg-slate-50 border-b border-slate-200 text-slate-600 text-xs uppercase tracking-wider">
+                    <tr>
+                      <th class="p-3">No</th>
+                      <th class="p-3">NIPD / NIS</th>
+                      <th class="p-3">Nama Siswa</th>
+                      <th class="p-3 text-center">L/P</th>
+                      <th class="p-3 text-center text-emerald-700">H</th>
+                      <th class="p-3 text-center text-amber-600">S</th>
+                      <th class="p-3 text-center text-blue-600">I</th>
+                      <th class="p-3 text-center text-red-600">A</th>
+                      <th class="p-3 text-center">% Hadir</th>
+                    </tr>
+                  </thead>
+                  <tbody id="rekapList" class="divide-y divide-slate-100"></tbody>
+                </table>
+              </div>
             </div>
           </div>
         </section>
@@ -438,29 +698,29 @@
             <div class="grid grid-cols-1 md:grid-cols-4 gap-3 pt-2 border-t border-slate-100">
               <div>
                 <label class="block text-xs font-semibold text-slate-500 mb-1">Nama Kepala Sekolah</label>
-                <input type="text" id="cetakKepsek" value="Asih Meiyanti, M.Pd" oninput="savePrintMeta(); renderBlangko()" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm">
+                <input type="text" id="cetakKepsek" value="Asih Meiyanti, M.Pd" oninput="syncPrintMetaInputs('cetak'); renderBlangko();" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm">
               </div>
               <div>
                 <label class="block text-xs font-semibold text-slate-500 mb-1">NIP Kepala Sekolah</label>
-                <input type="text" id="cetakNipKepsek" value="198205132008012018" oninput="savePrintMeta(); renderBlangko()" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm">
+                <input type="text" id="cetakNipKepsek" value="198205132008012018" oninput="syncPrintMetaInputs('cetak'); renderBlangko();" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm">
               </div>
               <div>
                 <label class="block text-xs font-semibold text-slate-500 mb-1">NIP Guru (Tanda Tangan)</label>
-                <input type="text" id="cetakNipGuru" value="" oninput="savePrintMeta(); renderBlangko()" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm" placeholder="Opsional">
+                <input type="text" id="cetakNipGuru" value="" oninput="syncPrintMetaInputs('cetak'); renderBlangko();" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm" placeholder="Opsional">
               </div>
               <div>
                 <label class="block text-xs font-semibold text-slate-500 mb-1">Tanggal TTD</label>
-                <input type="text" id="cetakTglSurat" value=".............................." oninput="savePrintMeta(); renderBlangko()" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm" placeholder="31 Desember 2026">
+                <input type="text" id="cetakTglSurat" value=".............................." oninput="syncPrintMetaInputs('cetak'); renderBlangko();" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm" placeholder="31 Desember 2026">
               </div>
             </div>
 
             <div class="flex flex-wrap gap-2 justify-end">
               <button onclick="loadCetak()" class="bg-sidebar hover:bg-[#1d5c44] text-white text-sm font-semibold px-4 py-2 rounded-xl transition">Muat Data Blangko</button>
-              <button onclick="window.print()" class="bg-slate-800 hover:bg-slate-900 text-white text-sm font-semibold px-4 py-2 rounded-xl transition">Cetak F4 Landscape</button>
+              <button onclick="printBlangko()" class="bg-slate-800 hover:bg-slate-900 text-white text-sm font-semibold px-4 py-2 rounded-xl transition">Cetak F4 Landscape</button>
             </div>
           </div>
 
-          <div id="printSheet" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 overflow-x-auto print-card">
+          <div id="printSheet" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 overflow-x-auto print-card print-scroll-reset">
             <div id="blangkoOutput" class="min-w-[920px] print-fit text-center text-slate-400 text-sm py-8">
               Klik <strong>Muat Data Blangko</strong> untuk menampilkan format cetak Daftar Hadir bulanan.
             </div>
@@ -469,6 +729,7 @@
 
         <!-- ================= VIEW 5: TANDA TERIMA RAPOR ================= -->
         <section id="view-rapor" class="hidden space-y-4">
+          <!-- Filter Bar -->
           <div class="bg-white rounded-2xl border border-slate-200 p-4 md:p-5 shadow-sm grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-3 no-print">
             <div>
               <label class="block text-xs font-semibold text-slate-500 mb-1">Tahun Ajaran</label>
@@ -481,11 +742,11 @@
                 <option value="Genap">Genap</option>
               </select>
             </div>
-            <div>
+            <div id="raporKelasFilterWrap">
               <label class="block text-xs font-semibold text-slate-500 mb-1">Kelas</label>
               <select id="raporKelas" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white focus:outline-none focus:border-emerald-700"></select>
             </div>
-            <div>
+            <div id="raporStatusFilterWrap">
               <label class="block text-xs font-semibold text-slate-500 mb-1">Filter Status</label>
               <select id="raporFilterStatus" onchange="renderRaporTable()" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white focus:outline-none focus:border-emerald-700">
                 <option value="ALL">Semua Siswa</option>
@@ -493,76 +754,245 @@
                 <option value="Belum Diambil">Belum Diambil</option>
               </select>
             </div>
+            <div id="raporAdminNotice" class="hidden sm:col-span-2 flex items-end">
+              <div class="w-full rounded-xl bg-emerald-50 border border-emerald-200 px-3 py-2 text-xs text-emerald-900">
+                Mode <strong>Admin / Kepsek</strong>: Menampilkan <strong>daftar isi kelas</strong> saja (tanpa data tanda tangan per siswa).
+              </div>
+            </div>
             <div class="flex items-end">
-              <button onclick="loadRapor()" class="w-full bg-sidebar hover:bg-[#1d5c44] text-white py-2 rounded-xl text-sm font-semibold transition">Tampilkan Data</button>
+              <button id="btnLoadRapor" onclick="loadRapor()" class="w-full bg-sidebar hover:bg-[#1d5c44] text-white py-2 rounded-xl text-sm font-semibold transition">Tampilkan Data</button>
             </div>
           </div>
 
-          <div class="grid grid-cols-2 md:grid-cols-4 gap-3 no-print">
-            <div class="bg-white rounded-xl border border-slate-200 p-3.5 shadow-sm">
-              <div class="text-xs text-slate-500">Total Siswa Aktif</div>
-              <div id="raporTotalSiswa" class="text-2xl font-bold text-slate-800 mt-0.5">0</div>
+          <!-- Pengaturan Kop Surat & Tanda Tangan (Tersimpan Otomatis di Browser) -->
+          <details class="bg-white rounded-2xl border border-slate-200 shadow-sm no-print">
+            <summary class="px-4 py-3 text-sm font-semibold text-slate-700 cursor-pointer hover:bg-slate-50 rounded-2xl flex items-center justify-between gap-2 select-none">
+              <span class="flex items-center gap-2">
+                <svg class="w-4 h-4 text-teal-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
+                  <circle cx="12" cy="12" r="3"/>
+                </svg>
+                <span>Pengaturan Kop Surat, Logo &amp; Tanda Tangan Cetak F4 Portrait</span>
+              </span>
+              <span class="text-[11px] font-normal text-slate-400">Klik untuk buka/tutup</span>
+            </summary>
+            <div class="p-4 pt-2 border-t border-slate-100 space-y-3">
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                <div>
+                  <label class="block text-xs font-semibold text-slate-500 mb-1">Baris 1 (Instansi/Pemda)</label>
+                  <input type="text" id="kopInstansi1" oninput="saveKopFromInputs()" class="w-full border border-slate-300 rounded-xl px-3 py-1.5 text-sm">
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-500 mb-1">Baris 2 (Dinas)</label>
+                  <input type="text" id="kopInstansi2" oninput="saveKopFromInputs()" class="w-full border border-slate-300 rounded-xl px-3 py-1.5 text-sm">
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-500 mb-1">Baris 3 (Nama Sekolah)</label>
+                  <input type="text" id="kopSekolah" oninput="saveKopFromInputs()" class="w-full border border-slate-300 rounded-xl px-3 py-1.5 text-sm">
+                </div>
+              </div>
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-semibold text-slate-500 mb-1">Baris 4 (Alamat Sekolah)</label>
+                  <input type="text" id="kopAlamat" oninput="saveKopFromInputs()" class="w-full border border-slate-300 rounded-xl px-3 py-1.5 text-sm" placeholder="Jl. ... Kec. ... Jakarta Barat, Kode Pos ...">
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-500 mb-1">Baris 5 (Telepon / Email / NPSN)</label>
+                  <input type="text" id="kopKontak" oninput="saveKopFromInputs()" class="w-full border border-slate-300 rounded-xl px-3 py-1.5 text-sm" placeholder="Telp. ... | Pos-el: ...">
+                </div>
+              </div>
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <div class="rounded-xl border border-slate-200 p-3 bg-slate-50/70 space-y-2">
+                  <div class="flex items-center justify-between gap-2">
+                    <label class="text-xs font-semibold text-slate-600">Logo Kiri (mis. Jaya Raya)</label>
+                    <button type="button" onclick="clearKopLogo('kiri')" class="text-[11px] text-red-600 hover:underline font-semibold">Hapus Logo</button>
+                  </div>
+                  <input type="file" accept="image/*" onchange="handleKopLogoUpload(event, 'kiri')" class="block w-full text-xs text-slate-500 file:mr-2 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:bg-emerald-50 file:text-emerald-800 file:font-semibold hover:file:bg-emerald-100">
+                  <input type="text" id="kopLogoKiriUrl" oninput="saveKopFromInputs()" placeholder="Atau isi URL/nama file: logo-dki.png" class="w-full border border-slate-300 rounded-lg px-2.5 py-1 text-xs bg-white">
+                </div>
+                <div class="rounded-xl border border-slate-200 p-3 bg-slate-50/70 space-y-2">
+                  <div class="flex items-center justify-between gap-2">
+                    <label class="text-xs font-semibold text-slate-600">Logo Kanan (mis. Logo Sekolah / Tut Wuri)</label>
+                    <button type="button" onclick="clearKopLogo('kanan')" class="text-[11px] text-red-600 hover:underline font-semibold">Hapus Logo</button>
+                  </div>
+                  <input type="file" accept="image/*" onchange="handleKopLogoUpload(event, 'kanan')" class="block w-full text-xs text-slate-500 file:mr-2 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:bg-emerald-50 file:text-emerald-800 file:font-semibold hover:file:bg-emerald-100">
+                  <input type="text" id="kopLogoKananUrl" oninput="saveKopFromInputs()" placeholder="Atau isi URL/nama file: logo-sekolah.png" class="w-full border border-slate-300 rounded-lg px-2.5 py-1 text-xs bg-white">
+                </div>
+              </div>
+              <div class="grid grid-cols-1 md:grid-cols-4 gap-3 pt-2 border-t border-slate-100">
+                <div>
+                  <label class="block text-xs font-semibold text-slate-500 mb-1">Jabatan Kepala Sekolah</label>
+                  <input type="text" id="kopJabatanKepsek" oninput="saveKopFromInputs()" class="w-full border border-slate-300 rounded-xl px-3 py-1.5 text-sm" placeholder="Kepala SD Negeri Srengseng 01">
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-500 mb-1">Nama Kepala Sekolah</label>
+                  <input type="text" id="raporKepsekInput" value="Asih Meiyanti, M.Pd" oninput="syncPrintMetaInputs('rapor')" class="w-full border border-slate-300 rounded-xl px-3 py-1.5 text-sm">
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-500 mb-1">NIP Kepala Sekolah</label>
+                  <input type="text" id="raporNipKepsekInput" value="198205132008012018" oninput="syncPrintMetaInputs('rapor')" class="w-full border border-slate-300 rounded-xl px-3 py-1.5 text-sm">
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-500 mb-1">Tanggal TTD</label>
+                  <input type="text" id="raporTglSuratInput" value=".............................." oninput="syncPrintMetaInputs('rapor')" class="w-full border border-slate-300 rounded-xl px-3 py-1.5 text-sm">
+                </div>
+              </div>
+              <p class="text-[11px] text-slate-500">Perubahan Kop Surat &amp; logo tersimpan otomatis di browser ini dan langsung dipakai saat mencetak Tanda Terima Rapor maupun Rekap Per Kelas.</p>
             </div>
-            <div class="bg-white rounded-xl border border-slate-200 p-3.5 shadow-sm">
-              <div class="text-xs text-slate-500">Sudah Diambil</div>
-              <div id="raporSudah" class="text-2xl font-bold text-emerald-700 mt-0.5">0</div>
+          </details>
+
+          <!-- === SUBVIEW RAPOR: ADMIN & KEPSEK (DAFTAR ISI KELAS) === -->
+          <div id="raporKelasSummaryWrap" class="hidden space-y-4">
+            <div class="grid grid-cols-2 md:grid-cols-5 gap-3 no-print">
+              <div class="bg-white rounded-xl border border-slate-200 p-3.5 shadow-sm">
+                <div class="text-xs text-slate-500">Total Kelas</div>
+                <div id="raporSumTotalKelas" class="text-2xl font-bold text-slate-800 mt-0.5">0</div>
+              </div>
+              <div class="bg-white rounded-xl border border-slate-200 p-3.5 shadow-sm">
+                <div class="text-xs text-slate-500">Total Siswa</div>
+                <div id="raporSumTotalSiswa" class="text-2xl font-bold text-slate-800 mt-0.5">0</div>
+              </div>
+              <div class="bg-white rounded-xl border border-slate-200 p-3.5 shadow-sm">
+                <div class="text-xs text-slate-500">Sudah Diambil</div>
+                <div id="raporSumSudah" class="text-2xl font-bold text-emerald-700 mt-0.5">0</div>
+              </div>
+              <div class="bg-white rounded-xl border border-slate-200 p-3.5 shadow-sm">
+                <div class="text-xs text-slate-500">Belum Diambil</div>
+                <div id="raporSumBelum" class="text-2xl font-bold text-amber-600 mt-0.5">0</div>
+              </div>
+              <div class="bg-white rounded-xl border border-slate-200 p-3.5 shadow-sm col-span-2 md:col-span-1">
+                <div class="text-xs text-slate-500">Persentase Ambil</div>
+                <div id="raporSumPersen" class="text-2xl font-bold text-teal-800 mt-0.5">0%</div>
+              </div>
             </div>
-            <div class="bg-white rounded-xl border border-slate-200 p-3.5 shadow-sm">
-              <div class="text-xs text-slate-500">Belum Diambil</div>
-              <div id="raporBelum" class="text-2xl font-bold text-amber-600 mt-0.5">0</div>
-            </div>
-            <div class="bg-white rounded-xl border border-slate-200 p-3.5 shadow-sm">
-              <div class="text-xs text-slate-500">Persentase Ambil</div>
-              <div id="raporPersen" class="text-2xl font-bold text-teal-800 mt-0.5">0%</div>
+
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden print-card">
+              <div class="p-4 bg-slate-50 border-b border-slate-200 flex justify-between items-center gap-2 flex-wrap no-print">
+                <span id="raporSumMetaText" class="text-xs font-semibold text-slate-600">Daftar Isi Kelas — Tanda Terima Rapor</span>
+                <div class="flex gap-2">
+                  <button onclick="exportRaporKelasCsv()" class="bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold px-3.5 py-2 rounded-xl transition">Export Excel (CSV)</button>
+                  <button onclick="printRapor()" class="bg-slate-700 hover:bg-slate-800 text-white text-xs font-semibold px-3.5 py-2 rounded-xl transition">Cetak F4 Portrait (1 Lembar)</button>
+                </div>
+              </div>
+
+              <div id="raporSummaryOnePageSheet" class="p-5 print-card onepage-sheet">
+                <div id="raporSummaryKopSlot"></div>
+
+                <div class="official-title-block text-center uppercase font-bold leading-snug mt-4 mb-3">
+                  <div class="text-sm md:text-base">DAFTAR ISI KELAS — TANDA TERIMA RAPOR</div>
+                  <div id="raporSumPrintSub" class="text-xs md:text-sm font-semibold mt-0.5"></div>
+                </div>
+
+                <div class="overflow-x-auto print-scroll-reset">
+                  <table class="w-full text-left text-sm rapor-print-table">
+                    <thead class="bg-slate-50 border-b border-slate-200 text-slate-600 text-xs uppercase tracking-wider">
+                      <tr>
+                        <th class="p-2.5 w-10 text-center">No</th>
+                        <th class="p-2.5">Kelas</th>
+                        <th class="p-2.5 text-center w-24">Jml Siswa</th>
+                        <th class="p-2.5 text-center w-28">Sudah Diambil</th>
+                        <th class="p-2.5 text-center w-28">Belum Diambil</th>
+                        <th class="p-2.5 text-center w-36">% Pengambilan</th>
+                        <th class="p-2.5 text-center w-36">Status</th>
+                      </tr>
+                    </thead>
+                    <tbody id="raporKelasSummaryBody" class="divide-y divide-slate-100"></tbody>
+                    <tfoot id="raporKelasSummaryFoot" class="bg-slate-50 border-t-2 border-slate-300 font-bold"></tfoot>
+                  </table>
+                </div>
+
+                <div id="raporSummaryPrintFooter" class="hidden rapor-print-footer justify-between mt-7 px-8 text-center">
+                  <div>
+                    <div>Mengetahui,</div>
+                    <div class="ttd-jabatan-kepsek">Plt. Kepala SD Negeri Srengseng 01</div>
+                    <div class="rapor-sig-spacer"></div>
+                    <div class="ttd-nama-kepsek font-bold underline">Asih Meiyanti, M.Pd</div>
+                    <div class="ttd-nip-kepsek">NIP. 198205132008012018</div>
+                  </div>
+                  <div>
+                    <div>Jakarta, <span class="ttd-tgl-surat">..............................</span></div>
+                    <div id="raporSumActorLabel">Administrator Sekolah</div>
+                    <div class="rapor-sig-spacer"></div>
+                    <div id="raporSumActorName" class="font-bold underline">-</div>
+                    <div id="raporSumActorNip"></div>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
 
-          <div id="raporContainer" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden hidden print-card">
-            <div class="p-4 bg-slate-50 border-b border-slate-200 flex justify-between items-center gap-2 flex-wrap no-print">
-              <span id="raporMetaText" class="text-xs font-semibold text-slate-600">Daftar Tanda Terima Rapor</span>
-              <div class="flex gap-2">
-                <button onclick="exportRaporExcel()" class="bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold px-3.5 py-2 rounded-xl transition">Export Excel (CSV)</button>
-                <button onclick="printRapor()" class="bg-slate-700 hover:bg-slate-800 text-white text-xs font-semibold px-3.5 py-2 rounded-xl transition">Cetak F4</button>
+          <!-- === SUBVIEW RAPOR: GURU KELAS & TENDIK (PER SISWA, F4 PORTRAIT 1 LEMBAR + KOP SURAT) === -->
+          <div id="raporPerSiswaWrap" class="hidden space-y-4">
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-3 no-print">
+              <div class="bg-white rounded-xl border border-slate-200 p-3.5 shadow-sm">
+                <div class="text-xs text-slate-500">Total Siswa Aktif</div>
+                <div id="raporTotalSiswa" class="text-2xl font-bold text-slate-800 mt-0.5">0</div>
+              </div>
+              <div class="bg-white rounded-xl border border-slate-200 p-3.5 shadow-sm">
+                <div class="text-xs text-slate-500">Sudah Diambil</div>
+                <div id="raporSudah" class="text-2xl font-bold text-emerald-700 mt-0.5">0</div>
+              </div>
+              <div class="bg-white rounded-xl border border-slate-200 p-3.5 shadow-sm">
+                <div class="text-xs text-slate-500">Belum Diambil</div>
+                <div id="raporBelum" class="text-2xl font-bold text-amber-600 mt-0.5">0</div>
+              </div>
+              <div class="bg-white rounded-xl border border-slate-200 p-3.5 shadow-sm">
+                <div class="text-xs text-slate-500">Persentase Ambil</div>
+                <div id="raporPersen" class="text-2xl font-bold text-teal-800 mt-0.5">0%</div>
               </div>
             </div>
 
-            <div id="raporPrintHeader" class="hidden text-center uppercase font-bold leading-snug mb-4" style="font-family:Arial,sans-serif;font-size:12px;">
-              <div>TANDA TERIMA RAPOR PESERTA DIDIK</div>
-              <div>SD NEGERI SRENGSENG 01</div>
-              <div id="raporPrintSub" class="font-semibold mt-0.5" style="font-size:11px;"></div>
-            </div>
-
-            <div class="overflow-x-auto">
-              <table class="w-full text-left text-sm rapor-print-table">
-                <thead class="bg-slate-50 border-b border-slate-200 text-slate-600 text-xs uppercase tracking-wider">
-                  <tr>
-                    <th class="p-3 w-10 text-center">No</th>
-                    <th class="p-3">Siswa</th>
-                    <th class="p-3 text-center">Status</th>
-                    <th class="p-3">Penerima &amp; Hubungan</th>
-                    <th class="p-3 text-center">Tgl Ambil</th>
-                    <th class="p-3 text-center w-36">Tanda Tangan</th>
-                    <th class="p-3 text-center no-print w-36">Aksi</th>
-                  </tr>
-                </thead>
-                <tbody id="raporTableBody" class="divide-y divide-slate-100"></tbody>
-              </table>
-            </div>
-
-            <div id="raporPrintFooter" class="hidden justify-between mt-8 px-10 text-center" style="font-family:Arial,sans-serif;font-size:11px;">
-              <div>
-                <div>Mengetahui</div>
-                <div>Plt. Kepala SD Negeri Srengseng 01</div>
-                <div style="height:56px;"></div>
-                <div id="raporPrintKepsek" class="font-bold underline">Asih Meiyanti, M.Pd</div>
-                <div id="raporPrintNipKepsek">NIP. 198205132008012018</div>
+            <div id="raporContainer" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden hidden print-card">
+              <div class="p-4 bg-slate-50 border-b border-slate-200 flex justify-between items-center gap-2 flex-wrap no-print">
+                <span id="raporMetaText" class="text-xs font-semibold text-slate-600">Daftar Tanda Terima Rapor</span>
+                <div class="flex gap-2">
+                  <button onclick="exportRaporExcel()" class="bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold px-3.5 py-2 rounded-xl transition">Export Excel (CSV)</button>
+                  <button onclick="printRapor()" class="bg-slate-700 hover:bg-slate-800 text-white text-xs font-semibold px-3.5 py-2 rounded-xl transition">Cetak F4 Portrait (1 Lembar)</button>
+                </div>
               </div>
-              <div>
-                <div>Jakarta, <span id="raporPrintTgl">..............................</span></div>
-                <div id="raporPrintLabelGuru">Guru Kelas</div>
-                <div style="height:56px;"></div>
-                <div id="raporPrintGuru" class="font-bold underline">Nama Guru</div>
-                <div id="raporPrintNipGuru"></div>
+
+              <!-- Lembar Cetak F4 Portrait (Kop Surat + Judul + Tabel + TTD) -->
+              <div id="raporOnePageSheet" class="p-5 print-card onepage-sheet">
+                <div id="raporKopSlot"></div>
+
+                <div class="official-title-block text-center uppercase font-bold leading-snug mt-4 mb-3">
+                  <div class="text-sm md:text-base">TANDA TERIMA RAPOR PESERTA DIDIK</div>
+                  <div id="raporPrintSub" class="text-xs md:text-sm font-semibold mt-0.5"></div>
+                </div>
+
+                <div class="overflow-x-auto print-scroll-reset">
+                  <table class="w-full text-left text-sm rapor-print-table">
+                    <thead class="bg-slate-50 border-b border-slate-200 text-slate-600 text-xs uppercase tracking-wider">
+                      <tr>
+                        <th class="p-2.5 w-9 text-center">No</th>
+                        <th class="p-2.5">Nama Peserta Didik</th>
+                        <th class="p-2.5 text-center w-20">Status</th>
+                        <th class="p-2.5">Penerima &amp; Hubungan</th>
+                        <th class="p-2.5 text-center w-24">Tgl Ambil</th>
+                        <th class="p-2.5 text-center w-28">Tanda Tangan</th>
+                        <th class="p-2.5 text-center no-print w-32">Aksi</th>
+                      </tr>
+                    </thead>
+                    <tbody id="raporTableBody" class="divide-y divide-slate-100"></tbody>
+                  </table>
+                </div>
+
+                <div id="raporPrintFooter" class="hidden rapor-print-footer justify-between mt-7 px-8 text-center">
+                  <div>
+                    <div>Mengetahui,</div>
+                    <div class="ttd-jabatan-kepsek">Plt. Kepala SD Negeri Srengseng 01</div>
+                    <div class="rapor-sig-spacer"></div>
+                    <div id="raporPrintKepsek" class="ttd-nama-kepsek font-bold underline">Asih Meiyanti, M.Pd</div>
+                    <div id="raporPrintNipKepsek" class="ttd-nip-kepsek">NIP. 198205132008012018</div>
+                  </div>
+                  <div>
+                    <div>Jakarta, <span id="raporPrintTgl" class="ttd-tgl-surat">..............................</span></div>
+                    <div id="raporPrintLabelGuru">Guru Kelas</div>
+                    <div class="rapor-sig-spacer"></div>
+                    <div id="raporPrintGuru" class="font-bold underline">Nama Guru</div>
+                    <div id="raporPrintNipGuru"></div>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
@@ -577,7 +1007,7 @@
             <button id="masterSubAkun" onclick="switchMasterSubTab('akun')" class="flex-1 min-w-[130px] py-2 px-3 rounded-xl text-sm font-semibold transition hidden">Akun Login</button>
           </div>
 
-          <!-- SUB 1: DATA SISWA (READ-ONLY DARI data_siswa) -->
+          <!-- SUB 1: DATA SISWA -->
           <div id="masterPanelSiswa" class="space-y-4">
             <div class="bg-white rounded-2xl border border-slate-200 p-4 md:p-5 shadow-sm space-y-3">
               <div class="flex flex-wrap justify-between items-center gap-2">
@@ -619,7 +1049,7 @@
             </div>
           </div>
 
-          <!-- SUB 2: DATA GURU (READ-ONLY DARI data_guru) -->
+          <!-- SUB 2: DATA GURU -->
           <div id="masterPanelGuru" class="hidden space-y-4">
             <div class="bg-white rounded-2xl border border-slate-200 p-4 md:p-5 shadow-sm space-y-3">
               <div class="flex flex-wrap justify-between items-center gap-2">
@@ -657,7 +1087,7 @@
             </div>
           </div>
 
-          <!-- SUB 3: DATA TENDIK (READ-ONLY DARI data_tendik) -->
+          <!-- SUB 3: DATA TENDIK -->
           <div id="masterPanelTendik" class="hidden space-y-4">
             <div class="bg-white rounded-2xl border border-slate-200 p-4 md:p-5 shadow-sm space-y-3">
               <div class="flex flex-wrap justify-between items-center gap-2">
@@ -695,7 +1125,7 @@
             </div>
           </div>
 
-          <!-- SUB 4: KELOLA AKUN LOGIN (KHUSUS ADMIN — TAB Akun_Akses) -->
+          <!-- SUB 4: KELOLA AKUN LOGIN (KHUSUS ADMIN) -->
           <div id="masterPanelAkun" class="hidden space-y-4">
             <div class="bg-white rounded-2xl border border-slate-200 p-4 md:p-5 shadow-sm space-y-3">
               <div class="flex flex-wrap justify-between items-center gap-2">
@@ -708,7 +1138,7 @@
                   <button onclick="loadAkunAkses()" class="bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs font-semibold px-3 py-2 rounded-xl transition">Muat Ulang</button>
                 </div>
               </div>
-              <p class="text-[11px] text-slate-500">Pilih nama guru atau tendik langsung dari dropdown (terhubung otomatis ke <code>data_guru</code> / <code>data_tendik</code>) tanpa mengubah data Dapodik asli.</p>
+              <p class="text-[11px] text-slate-500">Pilih peran <strong>Kepsek</strong> untuk Kepala Sekolah agar otomatis melihat ringkasan per kelas (Rekap Persentase &amp; Daftar Isi Kelas Rapor).</p>
             </div>
 
             <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
@@ -807,7 +1237,7 @@
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1">ID Akun *</label>
-            <input type="text" id="akId" required class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm disabled:bg-slate-100" placeholder="G01 / T01 / ADM02">
+            <input type="text" id="akId" required class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm disabled:bg-slate-100" placeholder="G01 / KS01 / T01">
           </div>
           <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1">Sumber Data *</label>
@@ -855,6 +1285,7 @@
               <option value="Guru_Kelas">Guru Kelas</option>
               <option value="Guru_Mapel">Guru Mapel</option>
               <option value="Tendik">Tendik (Operator)</option>
+              <option value="Kepsek">Kepala Sekolah (Kepsek)</option>
               <option value="Admin">Admin</option>
             </select>
           </div>
@@ -878,7 +1309,7 @@
         </div>
 
         <div id="akAdminNote" class="hidden rounded-xl bg-emerald-50 border border-emerald-200 px-3 py-2 text-xs text-emerald-800">
-          Akun <strong>Admin</strong> otomatis memiliki akses ke seluruh kelas aktif (<code>ALL</code>) dan menu kelola akun login.
+          Akun <strong>Admin / Kepsek</strong> otomatis memiliki akses ke seluruh kelas aktif (<code>ALL</code>). Pada Rekap Bulanan &amp; Tanda Terima Rapor ditampilkan dalam bentuk ringkasan per kelas.
         </div>
 
         <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
@@ -894,7 +1325,19 @@
     // KONFIGURASI UTAMA (GAS_URL SUDAH DIISI OTOMATIS)
     // ========================================================
     const GAS_URL = "https://script.google.com/macros/s/AKfycbyw8z05bjjRRg1Ug4AyKbgEA6D6-nPeuV2e4V4yxQTxFvG06NemKcXrmatF4H1kpuJR/exec";
-    const LOGO_URL = ""; // Opsional: isi mis. "logo.png" jika sudah upload logo ke GitHub
+    const LOGO_URL = ""; // Opsional logo sidebar/login, mis. "logo.png"
+
+    // Default Kop Surat resmi (bisa diedit langsung dari menu Pengaturan Kop Surat di tab Tanda Terima Rapor)
+    const DEFAULT_KOP = {
+      instansi1: "PEMERINTAH PROVINSI DKI JAKARTA",
+      instansi2: "DINAS PENDIDIKAN",
+      sekolah: "SD NEGERI SRENGSENG 01",
+      alamat: "Alamat: .................................................................",
+      kontak: "Telp.: ......................... | Pos-el: .........................",
+      jabatanKepsek: "Plt. Kepala SD Negeri Srengseng 01",
+      logoKiriUrl: "",  // Opsional: upload di UI atau isi "logo-dki.png"
+      logoKananUrl: ""  // Opsional: upload di UI atau isi "logo-sekolah.png"
+    };
 
     const STORAGE_KEYS = {
       user: "absensi_user",
@@ -909,15 +1352,16 @@
       kelasRapor: "absensi_kelas_rapor",
       tapelRapor: "absensi_tapel_rapor",
       semRapor: "absensi_sem_rapor",
-      printMeta: "absensi_print_meta"
+      printMeta: "absensi_print_meta",
+      kopSurat: "absensi_kop_surat"
     };
 
     const PAGE_META = {
-      dashboard: { title: "Dashboard Kehadiran", sub: "Pantau kehadiran siswa SD Negeri Srengseng 01 sesuai kelas yang diampu." },
+      dashboard: { title: "Dashboard Kehadiran", sub: "Pantau kehadiran siswa SD Negeri Srengseng 01 sesuai hak akses akun." },
       input: { title: "Daftar Hadir", sub: "Pilih tanggal dan kelas untuk mengisi atau memperbarui absensi siswa." },
       rekap: { title: "Rekap Bulanan", sub: "Ringkasan jumlah Hadir, Sakit, Izin, Alpa, dan persentase kehadiran per bulan." },
-      cetak: { title: "Cetak Daftar Hadir", sub: "Format blangko resmi bulanan (tanggal 01–31) siap cetak F4 Landscape (215 × 330 mm)." },
-      rapor: { title: "Tanda Terima Rapor", sub: "Catat pengambilan rapor oleh orang tua/wali lengkap dengan tanda tangan digital." },
+      cetak: { title: "Cetak Daftar Hadir", sub: "Format blangko resmi bulanan (tanggal 01–31) siap cetak F4 Landscape (330 × 215 mm)." },
+      rapor: { title: "Tanda Terima Rapor", sub: "Format cetak F4 Portrait (215 × 330 mm) 1 lembar lengkap dengan kop surat resmi." },
       master: { title: "Data Master & PTK", sub: "Data siswa, guru, dan tendik langsung terhubung dari spreadsheet sekolah." }
     };
 
@@ -925,11 +1369,15 @@
     const HARI_SINGKAT = ["Mgg","Sen","Sel","Rab","Kam","Jum","Sab"];
 
     let currentUser = null;
+    let currentTab = "dashboard";
     let currentSiswa = [];
     let currentRekap = [];
+    let currentRekapKelasSummary = [];
     let currentCetakData = [];
     let currentRapor = [];
     let currentRaporFiltered = [];
+    let currentRaporKelasSummary = [];
+    let kopConfig = { ...DEFAULT_KOP };
 
     // State Data Master & Akun
     let masterSubTab = "siswa";
@@ -957,10 +1405,38 @@
     const defaultTgl = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
     const defaultBulan = defaultTgl.slice(0, 7);
 
+    // ================= HELPER ROLE =================
+    function normalizeRole(role) {
+      return String(role || "").trim().toLowerCase().replace(/\s+/g, "_");
+    }
+    function isAdminRole(user) {
+      return normalizeRole(user?.role) === "admin";
+    }
+    function isKepsekRole(user) {
+      const r = normalizeRole(user?.role);
+      return r === "kepsek" || r === "kepala_sekolah";
+    }
+    function isAdminOrKepsek(user) {
+      return isAdminRole(user) || isKepsekRole(user);
+    }
+    function isTendikRole(user) {
+      return normalizeRole(user?.role) === "tendik";
+    }
+    function isGuruKelasRole(user) {
+      return normalizeRole(user?.role) === "guru_kelas";
+    }
+
     function formatKelasLabel(k) {
       const s = String(k || "").trim();
       if (!s) return "-";
       return /^kelas\s/i.test(s) ? s : `Kelas ${s}`;
+    }
+
+    function formatBulanLabel(bulanVal) {
+      if (!bulanVal || !bulanVal.includes("-")) return bulanVal || "-";
+      const [y, m] = bulanVal.split("-");
+      const idx = parseInt(m, 10) - 1;
+      return `${BULAN_INDO[idx] || m} ${y}`;
     }
 
     function escapeHtml(str) {
@@ -974,20 +1450,257 @@
 
     function isSafeImageSrc(url) {
       const s = String(url || "").trim();
-      return s.startsWith("data:image/") || s.startsWith("https://");
+      if (!s) return false;
+      if (s.startsWith("data:image/") || s.startsWith("https://")) return true;
+      return /^[a-zA-Z0-9._\-\/]+\.(png|jpe?g|webp|svg|gif)$/i.test(s);
     }
 
+    // Batch helper agar tidak membanjiri Google Apps Script sekaligus
+    async function runInBatches(items, batchSize, workerFn, onProgress) {
+      const results = [];
+      let done = 0;
+      for (let i = 0; i < items.length; i += batchSize) {
+        const chunk = items.slice(i, i + batchSize);
+        const chunkRes = await Promise.all(chunk.map(async (item) => {
+          const r = await workerFn(item);
+          done++;
+          if (onProgress) onProgress(done, items.length, item);
+          return r;
+        }));
+        results.push(...chunkRes);
+      }
+      return results;
+    }
+
+    // ================= PENGATURAN PRINT @PAGE DINAMIS =================
+    function setPrintPageMode(mode) {
+      const styleEl = document.getElementById("dynamicPageStyle");
+      if (mode === "rapor-portrait") {
+        document.body.dataset.printMode = "rapor-portrait";
+        styleEl.textContent = `@media print { @page { size: 215mm 330mm; margin: 6mm 8mm; } }`;
+      } else if (mode === "rekap-portrait") {
+        document.body.dataset.printMode = "rekap-portrait";
+        styleEl.textContent = `@media print { @page { size: 215mm 330mm; margin: 7mm 8mm; } }`;
+      } else {
+        document.body.dataset.printMode = "landscape";
+        styleEl.textContent = `@media print { @page { size: 330mm 215mm; margin: 8mm; } }`;
+      }
+    }
+
+    function resetOnePageVars() {
+      const root = document.documentElement.style;
+      root.setProperty("--rapor-font", "9.5px");
+      root.setProperty("--rapor-pad-y", "3.5px");
+      root.setProperty("--rapor-pad-x", "5px");
+      root.setProperty("--rapor-ttd-h", "24px");
+      root.setProperty("--rapor-sig-h", "48px");
+      root.setProperty("--rapor-line-h", "1.2");
+      root.setProperty("--rapor-kop-mb", "6px");
+      root.setProperty("--rapor-title-mb", "6px");
+      root.setProperty("--rapor-footer-mt", "12px");
+      root.setProperty("--rapor-zoom", "1");
+    }
+
+    // Penyesuaian otomatis agar Kop Surat + Tabel + TTD pasti muat 1 lembar F4 Portrait (215 × 330 mm)
+    function applyOnePageFit(rowCount, isRaporWithTtd = true) {
+      const root = document.documentElement.style;
+      const n = Math.max(1, Number(rowCount) || 1);
+      // Ruang vertikal aman pada F4 Portrait 330mm dengan margin atas+bawah 12mm => 318mm (~1200px @ 96dpi)
+      // Dikurangi batas aman header/footer browser => target maksimal 1100px
+      const targetMaxPx = 1090;
+      const kopPx = 92;
+      const titlePx = 38;
+      const theadPx = 28;
+      const tfootPx = isRaporWithTtd ? 0 : 28;
+
+      let font = 9.5, padY = 4, padX = 5, ttdH = 26, sigH = 48, lineH = 1.2, kopMb = 8, titleMb = 8, footerMt = 14;
+      if (n > 40) {
+        font = 6.8; padY = 1.2; padX = 3; ttdH = 11; sigH = 28; lineH = 1.08; kopMb = 3; titleMb = 4; footerMt = 6;
+      } else if (n > 34) {
+        font = 7.4; padY = 1.5; padX = 3.5; ttdH = 14; sigH = 34; lineH = 1.1; kopMb = 4; titleMb = 4; footerMt = 8;
+      } else if (n > 28) {
+        font = 8.1; padY = 2; padX = 4; ttdH = 17; sigH = 38; lineH = 1.14; kopMb = 5; titleMb = 5; footerMt = 10;
+      } else if (n > 20) {
+        font = 8.8; padY = 2.8; padX = 4.5; ttdH = 21; sigH = 44; lineH = 1.18; kopMb = 6; titleMb = 6; footerMt = 12;
+      }
+
+      const rowContentH = isRaporWithTtd ? Math.max(ttdH, font * lineH * 1.15) : (font * lineH * 1.3);
+      const rowH = rowContentH + (padY * 2) + 2;
+      const footerPx = footerMt + sigH + 56;
+      const estimatedH = kopPx + kopMb + titlePx + titleMb + theadPx + (n * rowH) + tfootPx + footerPx;
+
+      let zoom = 1;
+      if (estimatedH > targetMaxPx) {
+        zoom = Math.max(0.66, Math.floor((targetMaxPx / estimatedH) * 100) / 100);
+      }
+
+      root.setProperty("--rapor-font", `${font}px`);
+      root.setProperty("--rapor-pad-y", `${padY}px`);
+      root.setProperty("--rapor-pad-x", `${padX}px`);
+      root.setProperty("--rapor-ttd-h", `${ttdH}px`);
+      root.setProperty("--rapor-sig-h", `${sigH}px`);
+      root.setProperty("--rapor-line-h", String(lineH));
+      root.setProperty("--rapor-kop-mb", `${kopMb}px`);
+      root.setProperty("--rapor-title-mb", `${titleMb}px`);
+      root.setProperty("--rapor-footer-mt", `${footerMt}px`);
+      root.setProperty("--rapor-zoom", String(zoom));
+    }
+
+    window.addEventListener("beforeprint", () => {
+      if (currentTab === "rapor") {
+        setPrintPageMode("rapor-portrait");
+        if (isAdminOrKepsek(currentUser)) {
+          applyOnePageFit(currentRaporKelasSummary.length, false);
+        } else {
+          applyOnePageFit(currentRaporFiltered.length, true);
+        }
+      } else if (currentTab === "rekap" && isAdminOrKepsek(currentUser)) {
+        setPrintPageMode("rekap-portrait");
+        applyOnePageFit(currentRekapKelasSummary.length, false);
+      } else {
+        setPrintPageMode("landscape");
+      }
+    });
+
+    window.addEventListener("afterprint", () => {
+      resetOnePageVars();
+    });
+
+    // ================= KOP SURAT =================
+    function loadKopConfig() {
+      const raw = localStorage.getItem(STORAGE_KEYS.kopSurat);
+      if (raw) {
+        try {
+          kopConfig = { ...DEFAULT_KOP, ...JSON.parse(raw) };
+        } catch (_) {
+          kopConfig = { ...DEFAULT_KOP };
+        }
+      } else {
+        kopConfig = { ...DEFAULT_KOP };
+      }
+
+      document.getElementById("kopInstansi1").value = kopConfig.instansi1;
+      document.getElementById("kopInstansi2").value = kopConfig.instansi2;
+      document.getElementById("kopSekolah").value = kopConfig.sekolah;
+      document.getElementById("kopAlamat").value = kopConfig.alamat;
+      document.getElementById("kopKontak").value = kopConfig.kontak;
+      document.getElementById("kopJabatanKepsek").value = kopConfig.jabatanKepsek;
+      document.getElementById("kopLogoKiriUrl").value = kopConfig.logoKiriUrl && !kopConfig.logoKiriUrl.startsWith("data:") ? kopConfig.logoKiriUrl : "";
+      document.getElementById("kopLogoKananUrl").value = kopConfig.logoKananUrl && !kopConfig.logoKananUrl.startsWith("data:") ? kopConfig.logoKananUrl : "";
+      renderAllKopSlots();
+    }
+
+    function saveKopFromInputs() {
+      kopConfig.instansi1 = document.getElementById("kopInstansi1").value;
+      kopConfig.instansi2 = document.getElementById("kopInstansi2").value;
+      kopConfig.sekolah = document.getElementById("kopSekolah").value;
+      kopConfig.alamat = document.getElementById("kopAlamat").value;
+      kopConfig.kontak = document.getElementById("kopKontak").value;
+      kopConfig.jabatanKepsek = document.getElementById("kopJabatanKepsek").value;
+
+      const kiriInput = document.getElementById("kopLogoKiriUrl").value.trim();
+      const kananInput = document.getElementById("kopLogoKananUrl").value.trim();
+      if (kiriInput || !String(kopConfig.logoKiriUrl || "").startsWith("data:")) kopConfig.logoKiriUrl = kiriInput;
+      if (kananInput || !String(kopConfig.logoKananUrl || "").startsWith("data:")) kopConfig.logoKananUrl = kananInput;
+
+      localStorage.setItem(STORAGE_KEYS.kopSurat, JSON.stringify(kopConfig));
+      renderAllKopSlots();
+      syncTtdLabelsEverywhere();
+    }
+
+    function handleKopLogoUpload(event, side) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          const maxDim = 150;
+          const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+          const canvas = document.createElement("canvas");
+          canvas.width = Math.max(1, Math.round(img.width * scale));
+          canvas.height = Math.max(1, Math.round(img.height * scale));
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          const dataUrl = canvas.toDataURL("image/png");
+
+          if (side === "kiri") {
+            kopConfig.logoKiriUrl = dataUrl;
+            document.getElementById("kopLogoKiriUrl").value = "";
+          } else {
+            kopConfig.logoKananUrl = dataUrl;
+            document.getElementById("kopLogoKananUrl").value = "";
+          }
+          try {
+            localStorage.setItem(STORAGE_KEYS.kopSurat, JSON.stringify(kopConfig));
+          } catch (_) {
+            alert("Ukuran gambar terlalu besar untuk penyimpanan browser. Gunakan gambar yang lebih kecil.");
+          }
+          renderAllKopSlots();
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function clearKopLogo(side) {
+      if (side === "kiri") {
+        kopConfig.logoKiriUrl = "";
+        document.getElementById("kopLogoKiriUrl").value = "";
+      } else {
+        kopConfig.logoKananUrl = "";
+        document.getElementById("kopLogoKananUrl").value = "";
+      }
+      localStorage.setItem(STORAGE_KEYS.kopSurat, JSON.stringify(kopConfig));
+      renderAllKopSlots();
+    }
+
+    function buildKopHtml() {
+      const kiri = isSafeImageSrc(kopConfig.logoKiriUrl)
+        ? `<img src="${escapeHtml(kopConfig.logoKiriUrl)}" alt="Logo Kiri">`
+        : `<span class="no-print text-[9px] text-slate-300 border border-dashed border-slate-200 rounded-lg px-1.5 py-2 text-center leading-tight">Logo Kiri</span>`;
+      const kanan = isSafeImageSrc(kopConfig.logoKananUrl)
+        ? `<img src="${escapeHtml(kopConfig.logoKananUrl)}" alt="Logo Kanan">`
+        : `<span class="no-print text-[9px] text-slate-300 border border-dashed border-slate-200 rounded-lg px-1.5 py-2 text-center leading-tight">Logo Kanan</span>`;
+
+      return `
+        <div class="kop-surat">
+          <div class="kop-inner">
+            <div class="kop-logo-slot">${kiri}</div>
+            <div class="kop-text">
+              ${kopConfig.instansi1 ? `<div class="kop-line-1 uppercase">${escapeHtml(kopConfig.instansi1)}</div>` : ""}
+              ${kopConfig.instansi2 ? `<div class="kop-line-2 uppercase">${escapeHtml(kopConfig.instansi2)}</div>` : ""}
+              <div class="kop-line-3 uppercase">${escapeHtml(kopConfig.sekolah || "SD NEGERI SRENGSENG 01")}</div>
+              ${kopConfig.alamat ? `<div class="kop-line-4">${escapeHtml(kopConfig.alamat)}</div>` : ""}
+              ${kopConfig.kontak ? `<div class="kop-line-5">${escapeHtml(kopConfig.kontak)}</div>` : ""}
+            </div>
+            <div class="kop-logo-slot">${kanan}</div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderAllKopSlots() {
+      const html = buildKopHtml();
+      ["raporKopSlot", "raporSummaryKopSlot", "rekapKopSlot"].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.innerHTML = html;
+      });
+    }
+
+    // ================= LOGO SIDEBAR / LOGIN =================
     function renderLogos() {
       const svgFallback = `
         <svg viewBox="0 0 64 64" class="w-full h-full">
           <circle cx="32" cy="32" r="26" fill="none" stroke="#dc2626" stroke-width="3" stroke-dasharray="6 3"/>
+          <circle cx="32" cy="19" r="0"/>
           <circle cx="32" cy="32" r="19" fill="#fef2f2" stroke="#164835" stroke-width="2"/>
           <path d="M22 38 L32 18 L42 38 Z" fill="#164835"/>
           <circle cx="32" cy="33" r="4" fill="#f59e0b"/>
         </svg>`;
       document.querySelectorAll(".logo-box").forEach(el => {
         el.innerHTML = LOGO_URL
-          ? `<img src="${LOGO_URL}" alt="Logo Sekolah" class="w-full h-full object-contain">`
+          ? `<img src="${escapeHtml(LOGO_URL)}" alt="Logo Sekolah" class="w-full h-full object-contain">`
           : svgFallback;
       });
     }
@@ -995,6 +1708,21 @@
     function toggleSidebar(open) {
       document.getElementById("sidebar").classList.toggle("-translate-x-full", !open);
       document.getElementById("sidebarOverlay").classList.toggle("hidden", !open);
+    }
+
+    // ================= SINKRON META TANDA TANGAN =================
+    function syncPrintMetaInputs(source) {
+      if (source === "rapor") {
+        document.getElementById("cetakKepsek").value = document.getElementById("raporKepsekInput").value;
+        document.getElementById("cetakNipKepsek").value = document.getElementById("raporNipKepsekInput").value;
+        document.getElementById("cetakTglSurat").value = document.getElementById("raporTglSuratInput").value;
+      } else {
+        document.getElementById("raporKepsekInput").value = document.getElementById("cetakKepsek").value;
+        document.getElementById("raporNipKepsekInput").value = document.getElementById("cetakNipKepsek").value;
+        document.getElementById("raporTglSuratInput").value = document.getElementById("cetakTglSurat").value;
+      }
+      savePrintMeta();
+      syncTtdLabelsEverywhere();
     }
 
     function savePrintMeta() {
@@ -1022,15 +1750,53 @@
       if (!document.getElementById("cetakNipGuru").value && currentUser && currentUser.nip) {
         document.getElementById("cetakNipGuru").value = currentUser.nip;
       }
+      document.getElementById("raporKepsekInput").value = document.getElementById("cetakKepsek").value;
+      document.getElementById("raporNipKepsekInput").value = document.getElementById("cetakNipKepsek").value;
+      document.getElementById("raporTglSuratInput").value = document.getElementById("cetakTglSurat").value;
+      syncTtdLabelsEverywhere();
+    }
+
+    function syncTtdLabelsEverywhere() {
+      const kepsek = document.getElementById("cetakKepsek").value || "Asih Meiyanti, M.Pd";
+      const nipKepsek = document.getElementById("cetakNipKepsek").value || "";
+      const tglSurat = document.getElementById("cetakTglSurat").value || "..............................";
+      const jab = kopConfig.jabatanKepsek || "Plt. Kepala SD Negeri Srengseng 01";
+
+      document.querySelectorAll(".ttd-jabatan-kepsek").forEach(el => el.innerText = jab);
+      document.querySelectorAll(".ttd-nama-kepsek").forEach(el => el.innerText = kepsek);
+      document.querySelectorAll(".ttd-nip-kepsek").forEach(el => el.innerText = nipKepsek ? `NIP. ${nipKepsek}` : "");
+      document.querySelectorAll(".ttd-tgl-surat").forEach(el => el.innerText = tglSurat);
+
+      if (currentUser) {
+        const actorRoleLabel = isKepsekRole(currentUser)
+          ? jab
+          : (isAdminRole(currentUser) ? "Administrator Sekolah" : `Petugas (${String(currentUser.role || "").replace("_", " ")})`);
+        const nipUser = document.getElementById("cetakNipGuru").value || currentUser.nip || "";
+        ["rekapSumActorLabel", "raporSumActorLabel"].forEach(id => {
+          const el = document.getElementById(id);
+          if (el) el.innerText = actorRoleLabel;
+        });
+        ["rekapSumActorName", "raporSumActorName"].forEach(id => {
+          const el = document.getElementById(id);
+          if (el) el.innerText = currentUser.nama;
+        });
+        ["rekapSumActorNip", "raporSumActorNip"].forEach(id => {
+          const el = document.getElementById(id);
+          if (el) el.innerText = nipUser ? `NIP. ${nipUser}` : "";
+        });
+      }
+      updateRaporPrintHeaderFooter();
     }
 
     function syncAllKelasDropdowns(kelasArr) {
-      const cleanList = (kelasArr || []).map(k => String(k).trim()).filter(Boolean);
+      const cleanList = (kelasArr || [])
+        .map(k => String(k).trim())
+        .filter(k => k && k.toUpperCase() !== "ALL");
       if (cleanList.length === 0) return;
-      knownAllKelas = cleanList;
+      knownAllKelas = [...new Set(cleanList)];
 
-      if (currentUser && currentUser.role === "Admin") {
-        currentUser.kelas_ampuan = cleanList;
+      if (currentUser && isAdminOrKepsek(currentUser)) {
+        currentUser.kelas_ampuan = knownAllKelas;
         localStorage.setItem(STORAGE_KEYS.user, JSON.stringify(currentUser));
       }
 
@@ -1038,21 +1804,49 @@
         const el = document.getElementById(id);
         if (!el) return;
         const prev = el.value;
-        el.innerHTML = cleanList.map(k => `<option value="${escapeHtml(k)}">${escapeHtml(formatKelasLabel(k))}</option>`).join("");
-        if (cleanList.includes(prev)) el.value = prev;
+        el.innerHTML = knownAllKelas.map(k => `<option value="${escapeHtml(k)}">${escapeHtml(formatKelasLabel(k))}</option>`).join("");
+        if (knownAllKelas.includes(prev)) el.value = prev;
       });
 
       const masterFilter = document.getElementById("masterSiswaFilterKelas");
       if (masterFilter) {
         const prevF = masterFilter.value || "ALL";
         masterFilter.innerHTML = `<option value="ALL">Semua Kelas</option>` +
-          cleanList.map(k => `<option value="${escapeHtml(k)}">${escapeHtml(formatKelasLabel(k))}</option>`).join("");
-        masterFilter.value = (prevF === "ALL" || cleanList.includes(prevF)) ? prevF : "ALL";
+          knownAllKelas.map(k => `<option value="${escapeHtml(k)}">${escapeHtml(formatKelasLabel(k))}</option>`).join("");
+        masterFilter.value = (prevF === "ALL" || knownAllKelas.includes(prevF)) ? prevF : "ALL";
       }
 
-      document.getElementById("dashKelasBadges").innerHTML = (currentUser.kelas_ampuan || []).map((k, idx) =>
-        `<button onclick="jumpToInputKelas(${idx})" class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 transition">${escapeHtml(formatKelasLabel(k))}</button>`
-      ).join("");
+      document.getElementById("dashKelasBadges").innerHTML = (knownAllKelas.length ? knownAllKelas : (currentUser?.kelas_ampuan || []))
+        .filter(k => String(k).trim().toUpperCase() !== "ALL")
+        .map((k, idx) =>
+          `<button onclick="jumpToInputKelas(${idx})" class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 transition">${escapeHtml(formatKelasLabel(k))}</button>`
+        ).join("");
+    }
+
+    async function ensureAllKelasLoaded() {
+      const validKnown = knownAllKelas.filter(k => k && String(k).trim().toUpperCase() !== "ALL");
+      if (validKnown.length > 0) return validKnown;
+
+      try {
+        const res = await fetch(GAS_URL, {
+          method: "POST",
+          body: JSON.stringify({ action: "getMasterSiswa", actor_id: currentUser.id_guru })
+        });
+        const result = await res.json();
+        if (result.status === "success") {
+          if (Array.isArray(result.all_kelas) && result.all_kelas.length > 0) {
+            syncAllKelasDropdowns(result.all_kelas);
+            return result.all_kelas.filter(k => k && String(k).trim().toUpperCase() !== "ALL");
+          }
+          if (Array.isArray(result.data) && result.data.length > 0) {
+            const uniq = [...new Set(result.data.map(s => String(s.kelas || "").trim()).filter(Boolean))].sort();
+            syncAllKelasDropdowns(uniq);
+            return uniq;
+          }
+        }
+      } catch (_) {}
+
+      return (currentUser?.kelas_ampuan || []).filter(k => k && String(k).trim().toUpperCase() !== "ALL");
     }
 
     // Default tanggal & listener filter
@@ -1072,6 +1866,7 @@
     document.getElementById("raporSemester").addEventListener("change", e => localStorage.setItem(STORAGE_KEYS.semRapor, e.target.value));
 
     renderLogos();
+    loadKopConfig();
     initTtdCanvas();
 
     window.addEventListener("keydown", (e) => {
@@ -1134,16 +1929,18 @@
       document.getElementById("loginSection").classList.add("hidden");
       document.getElementById("appSection").classList.remove("hidden");
 
-      const roleClean = String(currentUser.role || "").replace("_", " ");
+      const roleClean = String(currentUser.role || "").replace(/_/g, " ");
       document.getElementById("userName").innerText = currentUser.nama;
-      document.getElementById("userRole").innerText = `${roleClean} • ${currentUser.mapel}`;
+      document.getElementById("userRole").innerText = `${roleClean} • ${currentUser.mapel || "-"}`;
       document.getElementById("userInitial").innerText = String(currentUser.nama || "U").trim().charAt(0).toUpperCase();
       document.getElementById("mobileRoleBadge").innerText = roleClean;
 
-      const isAdmin = currentUser.role === "Admin";
-      const isTendik = currentUser.role === "Tendik";
-      const canAccessMaster = isAdmin || isTendik;
-      const canAccessRapor = isAdmin || isTendik || currentUser.role === "Guru_Kelas";
+      const isAdmin = isAdminRole(currentUser);
+      const isKepsek = isKepsekRole(currentUser);
+      const isSummaryViewer = isAdminOrKepsek(currentUser);
+      const isTendik = isTendikRole(currentUser);
+      const canAccessMaster = isAdmin || isKepsek || isTendik;
+      const canAccessRapor = isAdmin || isKepsek || isTendik || isGuruKelasRole(currentUser);
 
       document.getElementById("navMaster").classList.toggle("hidden", !canAccessMaster);
       document.getElementById("dashBtnMaster").classList.toggle("hidden", !canAccessMaster);
@@ -1151,12 +1948,26 @@
       document.getElementById("navRapor").classList.toggle("hidden", !canAccessRapor);
       document.getElementById("dashBtnRapor").classList.toggle("hidden", !canAccessRapor);
 
-      const kelasList = (currentUser.kelas_ampuan || []).map(k => String(k));
+      // Toggle UI Rekap Bulanan: Admin & Kepsek hanya persentase per kelas
+      document.getElementById("rekapKelasWrap").classList.toggle("hidden", isSummaryViewer);
+      document.getElementById("rekapAdminNotice").classList.toggle("hidden", !isSummaryViewer);
+      document.getElementById("rekapKelasSummaryWrap").classList.toggle("hidden", !isSummaryViewer);
+      document.getElementById("rekapPerSiswaWrap").classList.toggle("hidden", isSummaryViewer);
+
+      // Toggle UI Tanda Terima Rapor: Admin & Kepsek hanya daftar isi kelas
+      document.getElementById("raporKelasFilterWrap").classList.toggle("hidden", isSummaryViewer);
+      document.getElementById("raporStatusFilterWrap").classList.toggle("hidden", isSummaryViewer);
+      document.getElementById("raporAdminNotice").classList.toggle("hidden", !isSummaryViewer);
+      document.getElementById("raporKelasSummaryWrap").classList.toggle("hidden", !isSummaryViewer);
+      document.getElementById("raporPerSiswaWrap").classList.toggle("hidden", isSummaryViewer);
+      document.getElementById("btnLoadRapor").innerText = isSummaryViewer ? "Muat Daftar Kelas" : "Tampilkan Data";
+
+      const kelasList = (currentUser.kelas_ampuan || []).map(k => String(k).trim()).filter(k => k && k.toUpperCase() !== "ALL");
       syncAllKelasDropdowns(kelasList);
 
       document.getElementById("dashNama").innerText = currentUser.nama;
       document.getElementById("dashRole").innerText = roleClean;
-      document.getElementById("dashMapel").innerText = currentUser.mapel;
+      document.getElementById("dashMapel").innerText = currentUser.mapel || "-";
 
       const savedTgl = localStorage.getItem(STORAGE_KEYS.tgl);
       const savedBulan = localStorage.getItem(STORAGE_KEYS.bulan);
@@ -1178,26 +1989,42 @@
       if (savedKelasCetak && kelasList.includes(savedKelasCetak)) document.getElementById("cetakKelas").value = savedKelasCetak;
       if (savedKelasRapor && kelasList.includes(savedKelasRapor)) document.getElementById("raporKelas").value = savedKelasRapor;
 
+      loadKopConfig();
       loadPrintMeta();
       switchTab(targetTab);
     }
 
     function switchTab(tab) {
-      const isAdmin = currentUser && currentUser.role === "Admin";
-      const isTendik = currentUser && currentUser.role === "Tendik";
-      if (tab === "master" && !(isAdmin || isTendik)) tab = "dashboard";
-      if (tab === "rapor" && currentUser && currentUser.role === "Guru_Mapel") tab = "dashboard";
+      const isAdmin = isAdminRole(currentUser);
+      const isKepsek = isKepsekRole(currentUser);
+      const isTendik = isTendikRole(currentUser);
+      const isSummaryViewer = isAdminOrKepsek(currentUser);
+
+      if (tab === "master" && !(isAdmin || isKepsek || isTendik)) tab = "dashboard";
+      if (tab === "rapor" && currentUser && normalizeRole(currentUser.role) === "guru_mapel") tab = "dashboard";
       if (!PAGE_META[tab]) tab = "dashboard";
 
+      currentTab = tab;
       localStorage.setItem(STORAGE_KEYS.tab, tab);
       toggleSidebar(false);
+
+      // Update orientasi halaman cetak otomatis
+      if (tab === "rapor") setPrintPageMode("rapor-portrait");
+      else if (tab === "rekap" && isSummaryViewer) setPrintPageMode("rekap-portrait");
+      else setPrintPageMode("landscape");
 
       Object.keys(PAGE_META).forEach(key => {
         document.getElementById(`view-${key}`).classList.toggle("hidden", key !== tab);
       });
 
       document.getElementById("pageTitle").innerText = PAGE_META[tab].title;
-      document.getElementById("pageSubtitle").innerText = PAGE_META[tab].sub;
+      if (tab === "rekap" && isSummaryViewer) {
+        document.getElementById("pageSubtitle").innerText = "Ringkasan persentase kehadiran per kelas (tidak menampilkan rincian per siswa).";
+      } else if (tab === "rapor" && isSummaryViewer) {
+        document.getElementById("pageSubtitle").innerText = "Daftar isi kelas & rekap pengambilan rapor — siap cetak F4 Portrait 1 lembar dengan kop surat.";
+      } else {
+        document.getElementById("pageSubtitle").innerText = PAGE_META[tab].sub;
+      }
 
       document.querySelectorAll(".nav-btn").forEach(btn => {
         const isActive = btn.dataset.tab === tab;
@@ -1214,7 +2041,8 @@
     }
 
     function jumpToInputKelas(idx) {
-      const kelas = String((currentUser.kelas_ampuan || [])[idx] || "");
+      const list = knownAllKelas.length ? knownAllKelas : (currentUser.kelas_ampuan || []).filter(k => k.toUpperCase() !== "ALL");
+      const kelas = String(list[idx] || "");
       if (!kelas) return;
       document.getElementById("pilihKelas").value = kelas;
       localStorage.setItem(STORAGE_KEYS.kelasInput, kelas);
@@ -1223,7 +2051,11 @@
 
     // ================= DASHBOARD =================
     async function loadDashboardStats() {
-      const kelas = document.getElementById("pilihKelas").value || (currentUser.kelas_ampuan || [])[0];
+      let kelas = document.getElementById("pilihKelas").value;
+      if (!kelas && isAdminOrKepsek(currentUser)) {
+        const all = await ensureAllKelasLoaded();
+        kelas = all[0] || "";
+      }
       if (!kelas) {
         document.getElementById("dashKelasTarget").innerText = "-";
         document.getElementById("dashStatusNote").innerText = "Belum ada kelas aktif terbaca dari data_siswa.";
@@ -1380,12 +2212,17 @@
 
     // ================= REKAP BULANAN =================
     async function loadRekap() {
+      if (isAdminOrKepsek(currentUser)) {
+        await loadRekapSummaryPerKelas();
+        return;
+      }
+
       const kelas = document.getElementById("rekapKelas").value;
       const bulan = document.getElementById("rekapBulan").value;
       const tbody = document.getElementById("rekapList");
       document.getElementById("rekapContainer").classList.remove("hidden");
-      document.getElementById("rekapPrintSub").innerText = `${formatKelasLabel(kelas)} | Bulan ${bulan} | Mapel: ${currentUser.mapel}`;
-      document.getElementById("rekapMetaText").innerText = `Rekap ${formatKelasLabel(kelas)} • ${bulan}`;
+      document.getElementById("rekapPrintSub").innerText = `${formatKelasLabel(kelas)} | Bulan ${formatBulanLabel(bulan)} | Mapel: ${currentUser.mapel}`;
+      document.getElementById("rekapMetaText").innerText = `Rekap ${formatKelasLabel(kelas)} • ${formatBulanLabel(bulan)}`;
       tbody.innerHTML = `<tr><td colspan="9" class="p-8 text-center text-slate-400">Menghitung rekap...</td></tr>`;
 
       try {
@@ -1419,6 +2256,152 @@
       }
     }
 
+    // KHUSUS ADMIN & KEPSEK: Hanya memuat & menampilkan persentase per kelas (jangan per siswa!)
+    async function loadRekapSummaryPerKelas() {
+      const bulan = document.getElementById("rekapBulan").value || defaultBulan;
+      const bulanLabel = formatBulanLabel(bulan);
+      const tbody = document.getElementById("rekapKelasSummaryBody");
+      const tfoot = document.getElementById("rekapKelasSummaryFoot");
+      tfoot.innerHTML = "";
+
+      document.getElementById("rekapSumMetaText").innerText = `Rekap Persentase Per Kelas • ${bulanLabel}`;
+      document.getElementById("rekapSumPrintSub").innerText = `BULAN ${bulanLabel.toUpperCase()}`;
+      tbody.innerHTML = `<tr><td colspan="9" class="p-8 text-center text-slate-400">Menyiapkan daftar kelas...</td></tr>`;
+      syncTtdLabelsEverywhere();
+      renderAllKopSlots();
+
+      const kelasList = await ensureAllKelasLoaded();
+      if (!kelasList.length) {
+        tbody.innerHTML = `<tr><td colspan="9" class="p-8 text-center text-slate-400">Belum ada kelas aktif terbaca dari data_siswa.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = `<tr><td colspan="9" class="p-8 text-center text-slate-400">Menghitung persentase kelas (0/${kelasList.length})...</td></tr>`;
+
+      try {
+        const summaries = await runInBatches(kelasList, 4, async (kelas) => {
+          const res = await fetch(GAS_URL, {
+            method: "POST",
+            body: JSON.stringify({ action: "getRekap", kelas, bulan, mapel: currentUser.mapel || "Harian" })
+          });
+          const result = await res.json();
+          const rows = Array.isArray(result.data) ? result.data : [];
+          let sumH = 0, sumS = 0, sumI = 0, sumA = 0;
+          rows.forEach(r => {
+            sumH += Number(r.H) || 0;
+            sumS += Number(r.S) || 0;
+            sumI += Number(r.I) || 0;
+            sumA += Number(r.A) || 0;
+          });
+          const totalEntri = sumH + sumS + sumI + sumA;
+          const persen = totalEntri > 0 ? Math.round((sumH / totalEntri) * 1000) / 10 : null;
+          return { kelas, jmlSiswa: rows.length, H: sumH, S: sumS, I: sumI, A: sumA, totalEntri, persen };
+        }, (done, total) => {
+          tbody.innerHTML = `<tr><td colspan="9" class="p-8 text-center text-slate-400">Menghitung persentase kelas (${done}/${total})...</td></tr>`;
+        });
+
+        currentRekapKelasSummary = summaries;
+        renderRekapSummaryPerKelas();
+      } catch (_) {
+        tbody.innerHTML = `<tr><td colspan="9" class="p-8 text-center text-red-500">Gagal memuat ringkasan kehadiran per kelas. Periksa koneksi lalu coba lagi.</td></tr>`;
+      }
+    }
+
+    function renderRekapSummaryPerKelas() {
+      const tbody = document.getElementById("rekapKelasSummaryBody");
+      const tfoot = document.getElementById("rekapKelasSummaryFoot");
+      const rows = currentRekapKelasSummary;
+
+      let totSiswa = 0, totH = 0, totS = 0, totI = 0, totA = 0, totEntri = 0, kelasTerisi = 0;
+      rows.forEach(r => {
+        totSiswa += r.jmlSiswa;
+        totH += r.H;
+        totS += r.S;
+        totI += r.I;
+        totA += r.A;
+        totEntri += r.totalEntri;
+        if (r.totalEntri > 0) kelasTerisi++;
+      });
+
+      const schoolPersen = totEntri > 0 ? Math.round((totH / totEntri) * 1000) / 10 : null;
+      document.getElementById("rekapSumTotalKelas").innerText = rows.length;
+      document.getElementById("rekapSumTotalSiswa").innerText = totSiswa;
+      document.getElementById("rekapSumPersen").innerText = schoolPersen !== null ? `${schoolPersen}%` : "-";
+      document.getElementById("rekapSumTerisi").innerText = `${kelasTerisi} / ${rows.length}`;
+
+      if (!rows.length) {
+        tbody.innerHTML = `<tr><td colspan="9" class="p-8 text-center text-slate-400">Tidak ada data kelas.</td></tr>`;
+        tfoot.innerHTML = "";
+        return;
+      }
+
+      tbody.innerHTML = rows.map((r, idx) => {
+        let kategori = "Belum Diisi";
+        let badgeCls = "bg-slate-100 text-slate-500 border-slate-200";
+        let barColor = "bg-slate-300";
+        if (r.persen !== null) {
+          if (r.persen >= 95) { kategori = "Sangat Baik"; badgeCls = "bg-emerald-50 text-emerald-700 border-emerald-200"; barColor = "bg-emerald-600"; }
+          else if (r.persen >= 90) { kategori = "Baik"; badgeCls = "bg-blue-50 text-blue-700 border-blue-200"; barColor = "bg-blue-600"; }
+          else { kategori = "Perlu Pantau"; badgeCls = "bg-amber-50 text-amber-700 border-amber-200"; barColor = "bg-amber-500"; }
+        }
+        const persenText = r.persen !== null ? `${r.persen}%` : "-";
+        const barWidth = r.persen !== null ? Math.min(100, Math.max(0, r.persen)) : 0;
+
+        return `
+          <tr class="hover:bg-slate-50/80">
+            <td class="p-2.5 text-center text-xs text-slate-500">${idx + 1}</td>
+            <td class="p-2.5 font-semibold text-slate-800">${escapeHtml(formatKelasLabel(r.kelas))}</td>
+            <td class="p-2.5 text-center">${r.jmlSiswa}</td>
+            <td class="p-2.5 text-center font-semibold text-emerald-700">${r.totalEntri > 0 ? r.H : "-"}</td>
+            <td class="p-2.5 text-center font-semibold text-amber-600">${r.totalEntri > 0 ? r.S : "-"}</td>
+            <td class="p-2.5 text-center font-semibold text-blue-600">${r.totalEntri > 0 ? r.I : "-"}</td>
+            <td class="p-2.5 text-center font-semibold text-red-600">${r.totalEntri > 0 ? r.A : "-"}</td>
+            <td class="p-2.5 text-center">
+              <div class="font-bold text-slate-800">${persenText}</div>
+              <div class="w-full h-1.5 bg-slate-200 rounded-full overflow-hidden mt-1 no-print">
+                <div class="h-full ${barColor}" style="width:${barWidth}%"></div>
+              </div>
+            </td>
+            <td class="p-2.5 text-center">
+              <span class="inline-block px-2 py-0.5 rounded-full text-[11px] font-semibold border print-badge-flat ${badgeCls}">${kategori}</span>
+            </td>
+          </tr>
+        `;
+      }).join("");
+
+      const totPersenText = schoolPersen !== null ? `${schoolPersen}%` : "-";
+      tfoot.innerHTML = `
+        <tr>
+          <td colspan="2" class="p-2.5 text-center uppercase text-xs">Total / Rata-rata Sekolah</td>
+          <td class="p-2.5 text-center">${totSiswa}</td>
+          <td class="p-2.5 text-center text-emerald-700">${totEntri > 0 ? totH : "-"}</td>
+          <td class="p-2.5 text-center text-amber-600">${totEntri > 0 ? totS : "-"}</td>
+          <td class="p-2.5 text-center text-blue-600">${totEntri > 0 ? totI : "-"}</td>
+          <td class="p-2.5 text-center text-red-600">${totEntri > 0 ? totA : "-"}</td>
+          <td class="p-2.5 text-center">${totPersenText}</td>
+          <td class="p-2.5 text-center text-xs">${kelasTerisi}/${rows.length} Kelas</td>
+        </tr>
+      `;
+    }
+
+    function printRekapSummary() {
+      syncTtdLabelsEverywhere();
+      renderAllKopSlots();
+      setPrintPageMode("rekap-portrait");
+      applyOnePageFit(currentRekapKelasSummary.length, false);
+      window.print();
+    }
+
+    function printRekapSiswa() {
+      setPrintPageMode("landscape");
+      window.print();
+    }
+
+    function printBlangko() {
+      setPrintPageMode("landscape");
+      window.print();
+    }
+
     function csvEsc(v) {
       return String(v ?? "").replace(/"/g, '""');
     }
@@ -1434,6 +2417,7 @@
     }
 
     function exportExcel() {
+      if (isAdminOrKepsek(currentUser)) { exportRekapKelasCsv(); return; }
       const kelas = document.getElementById("rekapKelas").value;
       const bulan = document.getElementById("rekapBulan").value;
       let csv = "No,NIS,Nama Siswa,L/P,Hadir,Sakit,Izin,Alpa,Persentase\n";
@@ -1441,6 +2425,17 @@
         csv += `${i + 1},"${csvEsc(r.nis)}","${csvEsc(r.nama)}",${r.lp},${r.H},${r.S},${r.I},${r.A},${r.persen}%\n`;
       });
       triggerDownloadCsv(`Rekap_Absensi_${kelas}_${bulan}.csv`, csv);
+    }
+
+    function exportRekapKelasCsv() {
+      const bulan = document.getElementById("rekapBulan").value || defaultBulan;
+      let csv = "No,Kelas,Jumlah_Siswa,Total_Hadir,Total_Sakit,Total_Izin,Total_Alpa,Persentase_Kehadiran,Kategori\n";
+      currentRekapKelasSummary.forEach((r, i) => {
+        const kat = r.persen === null ? "Belum Diisi" : (r.persen >= 95 ? "Sangat Baik" : (r.persen >= 90 ? "Baik" : "Perlu Pantau"));
+        const pText = r.persen !== null ? `${r.persen}%` : "-";
+        csv += `${i + 1},"${csvEsc(formatKelasLabel(r.kelas))}",${r.jmlSiswa},${r.H},${r.S},${r.I},${r.A},"${pText}","${kat}"\n`;
+      });
+      triggerDownloadCsv(`Rekap_Persentase_Per_Kelas_${bulan}.csv`, csv);
     }
 
     // ================= CETAK BLANGKO 01-31 =================
@@ -1483,10 +2478,12 @@
       const nipKepsek = document.getElementById("cetakNipKepsek").value || "";
       const nipGuru = document.getElementById("cetakNipGuru").value || "";
       const tglSurat = document.getElementById("cetakTglSurat").value || "..............................";
+      const jabKepsek = kopConfig.jabatanKepsek || "Plt. Kepala SD Negeri Srengseng 01";
       const modeHadir = document.getElementById("cetakModeHadir").value;
-      const labelGuru = currentUser.role === "Guru_Mapel"
+      const roleNorm = normalizeRole(currentUser.role);
+      const labelGuru = roleNorm === "guru_mapel"
         ? `Guru ${currentUser.mapel} ${formatKelasLabel(kelas)}`
-        : (currentUser.role === "Admin" || currentUser.role === "Tendik" ? `Mengetahui / Petugas (${formatKelasLabel(kelas)})` : `Guru ${formatKelasLabel(kelas)}`);
+        : (isAdminOrKepsek(currentUser) || isTendikRole(currentUser) ? `Mengetahui / Petugas (${formatKelasLabel(kelas)})` : `Guru ${formatKelasLabel(kelas)}`);
 
       let thDays = "";
       let thDayNames = "";
@@ -1565,7 +2562,7 @@
           <div class="flex justify-between mt-7 px-8 text-center" style="font-family:Arial,sans-serif;font-size:11px;">
             <div>
               <div>Mengetahui</div>
-              <div>Plt. Kepala SD Negeri Srengseng 01</div>
+              <div>${escapeHtml(jabKepsek)}</div>
               <div style="height:56px;"></div>
               <div class="font-bold underline">${escapeHtml(kepsek)}</div>
               <div>${nipKepsek ? 'NIP. ' + escapeHtml(nipKepsek) : ''}</div>
@@ -1584,12 +2581,19 @@
 
     // ================= TANDA TERIMA RAPOR =================
     async function loadRapor() {
+      if (isAdminOrKepsek(currentUser)) {
+        await loadRaporDaftarIsiKelas();
+        return;
+      }
+
       const kelas = document.getElementById("raporKelas").value;
       const tahunAjaran = document.getElementById("raporTapel").value.trim() || "2026-2027";
       const semester = document.getElementById("raporSemester").value;
       const tbody = document.getElementById("raporTableBody");
 
       document.getElementById("raporContainer").classList.remove("hidden");
+      renderAllKopSlots();
+      updateRaporPrintHeaderFooter();
       tbody.innerHTML = `<tr><td colspan="7" class="p-8 text-center text-slate-400">Memuat daftar tanda terima rapor...</td></tr>`;
 
       try {
@@ -1608,6 +2612,132 @@
       } catch (_) {
         tbody.innerHTML = `<tr><td colspan="7" class="p-8 text-center text-red-500">Gagal terhubung ke server GAS.</td></tr>`;
       }
+    }
+
+    // KHUSUS ADMIN & KEPSEK: Hanya melihat Daftar Isi Kelas (tidak menampilkan daftar per siswa)
+    async function loadRaporDaftarIsiKelas() {
+      const tahunAjaran = document.getElementById("raporTapel").value.trim() || "2026-2027";
+      const semester = document.getElementById("raporSemester").value;
+      const tbody = document.getElementById("raporKelasSummaryBody");
+      const tfoot = document.getElementById("raporKelasSummaryFoot");
+      tfoot.innerHTML = "";
+
+      document.getElementById("raporSumMetaText").innerText = `Daftar Isi Kelas • Semester ${semester} • TA ${tahunAjaran}`;
+      document.getElementById("raporSumPrintSub").innerText = `SEMESTER ${semester.toUpperCase()} — TAHUN PELAJARAN ${tahunAjaran}`;
+      syncTtdLabelsEverywhere();
+      renderAllKopSlots();
+
+      tbody.innerHTML = `<tr><td colspan="7" class="p-8 text-center text-slate-400">Menyiapkan daftar kelas...</td></tr>`;
+      const kelasList = await ensureAllKelasLoaded();
+      if (!kelasList.length) {
+        tbody.innerHTML = `<tr><td colspan="7" class="p-8 text-center text-slate-400">Belum ada kelas aktif terbaca dari data_siswa.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = `<tr><td colspan="7" class="p-8 text-center text-slate-400">Memuat daftar isi kelas (0/${kelasList.length})...</td></tr>`;
+
+      try {
+        const summaries = await runInBatches(kelasList, 4, async (kelas) => {
+          const res = await fetch(GAS_URL, {
+            method: "POST",
+            body: JSON.stringify({ action: "getRapor", kelas, tahun_ajaran: tahunAjaran, semester })
+          });
+          const result = await res.json();
+          const rows = (result.status === "success" && Array.isArray(result.data)) ? result.data : [];
+          const total = rows.length;
+          const sudah = rows.filter(r => r.status_ambil === "Sudah Diambil").length;
+          const belum = total - sudah;
+          const persen = total > 0 ? Math.round((sudah / total) * 100) : 0;
+          return { kelas, total, sudah, belum, persen };
+        }, (done, total) => {
+          tbody.innerHTML = `<tr><td colspan="7" class="p-8 text-center text-slate-400">Memuat daftar isi kelas (${done}/${total})...</td></tr>`;
+        });
+
+        currentRaporKelasSummary = summaries;
+        renderRaporDaftarIsiKelas();
+      } catch (_) {
+        tbody.innerHTML = `<tr><td colspan="7" class="p-8 text-center text-red-500">Gagal memuat daftar isi kelas. Periksa koneksi lalu coba lagi.</td></tr>`;
+      }
+    }
+
+    function renderRaporDaftarIsiKelas() {
+      const tbody = document.getElementById("raporKelasSummaryBody");
+      const tfoot = document.getElementById("raporKelasSummaryFoot");
+      const rows = currentRaporKelasSummary;
+
+      let totSiswa = 0, totSudah = 0, totBelum = 0;
+      rows.forEach(r => { totSiswa += r.total; totSudah += r.sudah; totBelum += r.belum; });
+      const totPersen = totSiswa > 0 ? Math.round((totSudah / totSiswa) * 100) : 0;
+
+      document.getElementById("raporSumTotalKelas").innerText = rows.length;
+      document.getElementById("raporSumTotalSiswa").innerText = totSiswa;
+      document.getElementById("raporSumSudah").innerText = totSudah;
+      document.getElementById("raporSumBelum").innerText = totBelum;
+      document.getElementById("raporSumPersen").innerText = `${totPersen}%`;
+
+      if (!rows.length) {
+        tbody.innerHTML = `<tr><td colspan="7" class="p-8 text-center text-slate-400">Belum ada kelas terdaftar.</td></tr>`;
+        tfoot.innerHTML = "";
+        return;
+      }
+
+      tbody.innerHTML = rows.map((r, idx) => {
+        let statusText = "Belum Mulai";
+        let badgeCls = "bg-slate-100 text-slate-600 border-slate-200";
+        let barCls = "bg-slate-300";
+        if (r.total === 0) {
+          statusText = "Tidak Ada Siswa";
+        } else if (r.sudah === r.total) {
+          statusText = "Lengkap (100%)";
+          badgeCls = "bg-emerald-50 text-emerald-700 border-emerald-200";
+          barCls = "bg-emerald-600";
+        } else if (r.sudah > 0) {
+          statusText = "Sedang Berjalan";
+          badgeCls = "bg-amber-50 text-amber-700 border-amber-200";
+          barCls = "bg-amber-500";
+        }
+
+        return `
+          <tr class="hover:bg-slate-50/80">
+            <td class="p-2.5 text-center text-xs text-slate-500">${idx + 1}</td>
+            <td class="p-2.5 font-semibold text-slate-800">${escapeHtml(formatKelasLabel(r.kelas))}</td>
+            <td class="p-2.5 text-center">${r.total}</td>
+            <td class="p-2.5 text-center font-semibold text-emerald-700">${r.sudah}</td>
+            <td class="p-2.5 text-center font-semibold text-amber-600">${r.belum}</td>
+            <td class="p-2.5 text-center">
+              <div class="font-bold text-slate-800">${r.total > 0 ? r.persen + "%" : "-"}</div>
+              <div class="w-full h-1.5 bg-slate-200 rounded-full overflow-hidden mt-1 no-print">
+                <div class="h-full ${barCls}" style="width:${r.persen}%"></div>
+              </div>
+            </td>
+            <td class="p-2.5 text-center">
+              <span class="inline-block px-2 py-0.5 rounded-full text-[11px] font-semibold border print-badge-flat ${badgeCls}">${statusText}</span>
+            </td>
+          </tr>
+        `;
+      }).join("");
+
+      tfoot.innerHTML = `
+        <tr>
+          <td colspan="2" class="p-2.5 text-center uppercase text-xs">Total Keseluruhan</td>
+          <td class="p-2.5 text-center">${totSiswa}</td>
+          <td class="p-2.5 text-center text-emerald-700">${totSudah}</td>
+          <td class="p-2.5 text-center text-amber-600">${totBelum}</td>
+          <td class="p-2.5 text-center">${totPersen}%</td>
+          <td class="p-2.5 text-center text-xs">${rows.filter(r => r.total > 0 && r.sudah === r.total).length}/${rows.length} Lengkap</td>
+        </tr>
+      `;
+    }
+
+    function exportRaporKelasCsv() {
+      const tapel = document.getElementById("raporTapel").value.trim() || "2026-2027";
+      const semester = document.getElementById("raporSemester").value;
+      let csv = "No,Kelas,Jumlah_Siswa,Sudah_Diambil,Belum_Diambil,Persentase_Pengambilan,Status,Semester,Tahun_Ajaran\n";
+      currentRaporKelasSummary.forEach((r, i) => {
+        const st = r.total === 0 ? "Tidak Ada Siswa" : (r.sudah === r.total ? "Lengkap" : (r.sudah > 0 ? "Sedang Berjalan" : "Belum Mulai"));
+        csv += `${i + 1},"${csvEsc(formatKelasLabel(r.kelas))}",${r.total},${r.sudah},${r.belum},${r.persen}%,"${st}","${csvEsc(semester)}","${csvEsc(tapel)}"\n`;
+      });
+      triggerDownloadCsv(`Daftar_Isi_Kelas_Rapor_${semester}_${tapel}.csv`, csv);
     }
 
     function updateRaporSummary() {
@@ -1636,10 +2766,10 @@
       document.getElementById("raporPrintKepsek").innerText = kepsek;
       document.getElementById("raporPrintNipKepsek").innerText = nipKepsek ? `NIP. ${nipKepsek}` : "";
       document.getElementById("raporPrintTgl").innerText = tglSurat;
-      document.getElementById("raporPrintLabelGuru").innerText = (currentUser.role === "Admin" || currentUser.role === "Tendik")
+      document.getElementById("raporPrintLabelGuru").innerText = currentUser && isTendikRole(currentUser)
         ? "Koordinator / Petugas Rapor"
         : `Guru ${formatKelasLabel(kelas)}`;
-      document.getElementById("raporPrintGuru").innerText = currentUser.nama;
+      if (currentUser) document.getElementById("raporPrintGuru").innerText = currentUser.nama;
       document.getElementById("raporPrintNipGuru").innerText = nipGuru ? `NIP. ${nipGuru}` : "";
     }
 
@@ -1660,11 +2790,11 @@
       tbody.innerHTML = currentRaporFiltered.map((r, idx) => {
         const isDone = r.status_ambil === "Sudah Diambil";
         const badge = isDone
-          ? `<span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">Sudah Diambil</span>`
-          : `<span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200">Belum Diambil</span>`;
+          ? `<span class="inline-block px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 print-badge-flat">Sudah</span>`
+          : `<span class="inline-block px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200 print-badge-flat">Belum</span>`;
 
         const ttdHtml = (isDone && isSafeImageSrc(r.link_ttd))
-          ? `<img src="${escapeHtml(r.link_ttd)}" alt="TTD" class="mx-auto max-h-9 object-contain">`
+          ? `<img src="${escapeHtml(r.link_ttd)}" alt="TTD" class="rapor-ttd-img mx-auto max-h-9 object-contain">`
           : `<span class="text-xs text-slate-300">-</span>`;
 
         const aksiHtml = isDone
@@ -1676,20 +2806,20 @@
 
         return `
           <tr class="hover:bg-slate-50/80">
-            <td class="p-3 text-center text-xs text-slate-500">${idx + 1}</td>
-            <td class="p-3">
+            <td class="p-2 text-center text-xs text-slate-500">${idx + 1}</td>
+            <td class="p-2">
               <div class="font-semibold text-slate-800">${escapeHtml(r.nama)}</div>
-              <div class="text-xs text-slate-400">${escapeHtml(r.nis)} • ${escapeHtml(r.lp || "-")}</div>
+              <div class="text-[11px] text-slate-400 no-print">${escapeHtml(r.nis)} • ${escapeHtml(r.lp || "-")}</div>
             </td>
-            <td class="p-3 text-center">${badge}</td>
-            <td class="p-3 text-xs">
+            <td class="p-2 text-center">${badge}</td>
+            <td class="p-2 text-xs">
               ${isDone
-                ? `<div class="font-semibold text-slate-800">${escapeHtml(r.nama_penerima)}</div><div class="text-slate-500">${escapeHtml(r.hubungan)}</div>`
+                ? `<span class="font-semibold text-slate-800">${escapeHtml(r.nama_penerima)}</span> <span class="text-slate-500 print-sub-inline">(${escapeHtml(r.hubungan)})</span>`
                 : `<span class="text-slate-300">-</span>`}
             </td>
-            <td class="p-3 text-center text-xs">${isDone ? escapeHtml(r.tanggal) : '<span class="text-slate-300">-</span>'}</td>
-            <td class="p-2 text-center bg-white">${ttdHtml}</td>
-            <td class="p-3 text-center no-print">${aksiHtml}</td>
+            <td class="p-2 text-center text-xs whitespace-nowrap">${isDone ? escapeHtml(r.tanggal) : '<span class="text-slate-300">-</span>'}</td>
+            <td class="p-1.5 text-center bg-white">${ttdHtml}</td>
+            <td class="p-2 text-center no-print">${aksiHtml}</td>
           </tr>
         `;
       }).join("");
@@ -1773,6 +2903,7 @@
     }
 
     function openRaporModal(idx) {
+      if (isAdminOrKepsek(currentUser)) return; // Proteksi ganda
       const item = currentRaporFiltered[idx];
       if (!item) return;
       activeRaporItem = item;
@@ -1826,7 +2957,7 @@
 
     document.getElementById("raporForm").addEventListener("submit", async (e) => {
       e.preventDefault();
-      if (!activeRaporItem) return;
+      if (!activeRaporItem || isAdminOrKepsek(currentUser)) return;
       if (!ttdHasStroke && !existingTtdData) {
         alert("Silakan isi tanda tangan digital terlebih dahulu.");
         return;
@@ -1865,6 +2996,7 @@
     });
 
     async function hapusRapor(idx) {
+      if (isAdminOrKepsek(currentUser)) return;
       const item = currentRaporFiltered[idx];
       if (!item || !confirm(`Batalkan tanda terima rapor atas nama ${item.nama}?`)) return;
 
@@ -1888,6 +3020,7 @@
     }
 
     function exportRaporExcel() {
+      if (isAdminOrKepsek(currentUser)) { exportRaporKelasCsv(); return; }
       const kelas = document.getElementById("raporKelas").value;
       const tapel = document.getElementById("raporTapel").value.trim() || "2026-2027";
       const semester = document.getElementById("raporSemester").value;
@@ -1899,13 +3032,21 @@
     }
 
     function printRapor() {
-      updateRaporPrintHeaderFooter();
+      syncTtdLabelsEverywhere();
+      renderAllKopSlots();
+      setPrintPageMode("rapor-portrait");
+      if (isAdminOrKepsek(currentUser)) {
+        applyOnePageFit(currentRaporKelasSummary.length, false);
+      } else {
+        updateRaporPrintHeaderFooter();
+        applyOnePageFit(currentRaporFiltered.length, true);
+      }
       window.print();
     }
 
     // ================= DATA MASTER & PTK (SINKRON LANGSUNG) =================
     function switchMasterSubTab(sub) {
-      const isAdmin = currentUser && currentUser.role === "Admin";
+      const isAdmin = isAdminRole(currentUser);
       if (sub === "akun" && !isAdmin) sub = "siswa";
       if (!["siswa", "guru", "tendik", "akun"].includes(sub)) sub = "siswa";
       masterSubTab = sub;
@@ -1929,7 +3070,6 @@
       else if (sub === "akun") loadAkunAkses();
     }
 
-    // --- READ-ONLY DATA SISWA ---
     async function loadMasterSiswa() {
       const tbody = document.getElementById("masterSiswaBody");
       tbody.innerHTML = `<tr><td colspan="6" class="p-8 text-center text-slate-400">Memuat data_siswa...</td></tr>`;
@@ -2003,7 +3143,6 @@
       triggerDownloadCsv("Data_Siswa_SDN_Srengseng_01.csv", csv);
     }
 
-    // --- READ-ONLY DATA GURU & TENDIK ---
     function renderPtkRowsHtml(list, emptyMsg) {
       if (!list.length) {
         return `<tr><td colspan="6" class="p-8 text-center text-slate-400">${escapeHtml(emptyMsg)}</td></tr>`;
@@ -2099,7 +3238,7 @@
       triggerDownloadCsv(kind === "guru" ? "Data_Guru.csv" : "Data_Tendik.csv", csv);
     }
 
-    // --- KELOLA AKUN LOGIN (TAB Akun_Akses — KHUSUS ADMIN) ---
+    // --- KELOLA AKUN LOGIN ---
     async function loadAkunAkses() {
       const tbody = document.getElementById("masterAkunBody");
       tbody.innerHTML = `<tr><td colspan="7" class="p-8 text-center text-slate-400">Memuat Akun_Akses...</td></tr>`;
@@ -2133,12 +3272,16 @@
 
       const roleBadge = {
         Admin: "bg-purple-50 text-purple-700 border-purple-200",
+        Kepsek: "bg-amber-50 text-amber-800 border-amber-200",
+        Kepala_Sekolah: "bg-amber-50 text-amber-800 border-amber-200",
         Tendik: "bg-teal-50 text-teal-700 border-teal-200",
         Guru_Kelas: "bg-emerald-50 text-emerald-700 border-emerald-200",
         Guru_Mapel: "bg-blue-50 text-blue-700 border-blue-200"
       };
 
-      tbody.innerHTML = akunList.map((a, idx) => `
+      tbody.innerHTML = akunList.map((a, idx) => {
+        const isOverview = isAdminOrKepsek({ role: a.role });
+        return `
         <tr class="hover:bg-slate-50/80">
           <td class="p-3 text-xs font-bold text-slate-600">${escapeHtml(a.id_akun)}</td>
           <td class="p-3">
@@ -2147,11 +3290,11 @@
           </td>
           <td class="p-3 text-xs font-mono text-slate-700">${escapeHtml(a.username)}</td>
           <td class="p-3 text-center">
-            <span class="inline-block px-2 py-0.5 rounded-full text-[11px] font-semibold border ${roleBadge[a.role] || 'bg-slate-100 text-slate-600 border-slate-300'}">${escapeHtml(a.role.replace("_", " "))}</span>
+            <span class="inline-block px-2 py-0.5 rounded-full text-[11px] font-semibold border ${roleBadge[a.role] || 'bg-slate-100 text-slate-600 border-slate-300'}">${escapeHtml(a.role.replace(/_/g, " "))}</span>
           </td>
           <td class="p-3 text-xs">
             <div class="text-slate-700">Mapel: <strong>${escapeHtml(a.mapel)}</strong></div>
-            <div class="text-teal-800 font-semibold">${a.role === "Admin" || a.kelas_ampuan.toUpperCase() === "ALL" ? "Semua Kelas" : escapeHtml(a.kelas_ampuan || "-")}</div>
+            <div class="text-teal-800 font-semibold">${isOverview || String(a.kelas_ampuan).toUpperCase() === "ALL" ? "Semua Kelas" : escapeHtml(a.kelas_ampuan || "-")}</div>
           </td>
           <td class="p-3 text-center">
             <span class="inline-block px-2 py-0.5 rounded-full text-[11px] font-semibold ${a.aktif === "Tidak" ? "bg-red-50 text-red-600 border border-red-200" : "bg-emerald-50 text-emerald-700 border border-emerald-200"}">${escapeHtml(a.aktif)}</span>
@@ -2162,8 +3305,8 @@
               <button onclick="deleteAkun(${idx})" class="px-2.5 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 text-xs font-semibold">Hapus</button>
             </div>
           </td>
-        </tr>
-      `).join("");
+        </tr>`;
+      }).join("");
     }
 
     function onAkunSumberChange() {
@@ -2226,16 +3369,19 @@
 
     function onAkunRoleChange() {
       const role = document.getElementById("akRole").value;
-      const isAdmin = role === "Admin";
-      document.getElementById("akKelasWrap").classList.toggle("hidden", isAdmin);
-      document.getElementById("akAdminNote").classList.toggle("hidden", !isAdmin);
-      if (role === "Guru_Kelas" && !document.getElementById("akMapel").value.trim()) {
+      const isOverview = isAdminOrKepsek({ role });
+      document.getElementById("akKelasWrap").classList.toggle("hidden", isOverview);
+      document.getElementById("akAdminNote").classList.toggle("hidden", !isOverview);
+      if (isOverview) {
+        document.getElementById("akKelasAmpuan").value = "ALL";
+        if (!document.getElementById("akMapel").value.trim()) document.getElementById("akMapel").value = "-";
+      } else if (role === "Guru_Kelas" && !document.getElementById("akMapel").value.trim()) {
         document.getElementById("akMapel").value = "Harian";
       } else if (role === "Tendik" && !document.getElementById("akKelasAmpuan").value.trim()) {
         document.getElementById("akKelasAmpuan").value = "ALL";
         document.getElementById("akMapel").value = "-";
       }
-      if (!isAdmin) renderAkunKelasChips();
+      if (!isOverview) renderAkunKelasChips();
     }
 
     function suggestNextAkunId(prefix = "G") {
@@ -2268,10 +3414,10 @@
         passEl.required = false;
         passEl.placeholder = "Kosongkan jika tidak diubah";
         passLabel.innerText = "Password Baru (opsional)";
-        document.getElementById("akRole").value = a.role || "Guru_Kelas";
+        document.getElementById("akRole").value = normalizeRole(a.role) === "kepala_sekolah" ? "Kepsek" : (a.role || "Guru_Kelas");
         document.getElementById("akMapel").value = a.mapel || "-";
         document.getElementById("akAktif").value = a.aktif || "Ya";
-        document.getElementById("akKelasAmpuan").value = a.role === "Admin" ? "" : (a.kelas_ampuan || "");
+        document.getElementById("akKelasAmpuan").value = isAdminOrKepsek({ role: a.role }) ? "ALL" : (a.kelas_ampuan || "");
       } else {
         akunOriginalId = "";
         document.getElementById("akunModalTitle").innerText = "Tambah Akun Login";
@@ -2305,6 +3451,8 @@
       e.preventDefault();
       const btn = document.getElementById("btnSaveAkun");
       btn.disabled = true; btn.innerText = "Menyimpan...";
+      const roleVal = document.getElementById("akRole").value;
+      const kelasAmpuanVal = isAdminOrKepsek({ role: roleVal }) ? "ALL" : document.getElementById("akKelasAmpuan").value.trim();
 
       try {
         const res = await fetch(GAS_URL, {
@@ -2320,9 +3468,9 @@
             nama_ptk: document.getElementById("akNama").value.trim(),
             username: document.getElementById("akUsername").value.trim(),
             password: document.getElementById("akPassword").value.trim(),
-            role: document.getElementById("akRole").value,
+            role: roleVal,
             mapel: document.getElementById("akMapel").value.trim(),
-            kelas_ampuan: document.getElementById("akKelasAmpuan").value.trim(),
+            kelas_ampuan: kelasAmpuanVal,
             aktif: document.getElementById("akAktif").value
           })
         });
@@ -2358,11 +3506,14 @@
     // ================= LOGOUT =================
     function logout() {
       currentUser = null;
+      currentTab = "dashboard";
       currentSiswa = [];
       currentRekap = [];
+      currentRekapKelasSummary = [];
       currentCetakData = [];
       currentRapor = [];
       currentRaporFiltered = [];
+      currentRaporKelasSummary = [];
       masterSiswaList = [];
       masterSiswaFiltered = [];
       masterGuruList = [];
@@ -2371,7 +3522,13 @@
       masterTendikFiltered = [];
       akunList = [];
       activeRaporItem = null;
+      knownAllKelas = [];
+      // Hapus sesi pengguna, pertahankan kop surat agar operator tidak perlu isi ulang
+      const keepKop = localStorage.getItem(STORAGE_KEYS.kopSurat);
+      const keepPrintMeta = localStorage.getItem(STORAGE_KEYS.printMeta);
       Object.values(STORAGE_KEYS).forEach(key => localStorage.removeItem(key));
+      if (keepKop) localStorage.setItem(STORAGE_KEYS.kopSurat, keepKop);
+      if (keepPrintMeta) localStorage.setItem(STORAGE_KEYS.printMeta, keepPrintMeta);
 
       document.getElementById("appSection").classList.add("hidden");
       document.getElementById("loginSection").classList.remove("hidden");
@@ -2379,6 +3536,8 @@
       document.getElementById("tglAbsen").value = defaultTgl;
       document.getElementById("rekapBulan").value = defaultBulan;
       document.getElementById("cetakBulan").value = defaultBulan;
+      setPrintPageMode("landscape");
+      resetOnePageVars();
       closeRaporModal();
       closeAkunModal();
       toggleSidebar(false);
