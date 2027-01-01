@@ -251,6 +251,35 @@
       #rekapPrintHeader { display: block !important; }
     }
     .print-inline-only { display: none; }
+    .blangko-table th.libur-header,
+    .libur-header {
+      background-color: #fed7aa !important;
+      color: #9a3412 !important;
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+    }
+    .blangko-table td.libur-cell,
+    .libur-cell {
+      background-color: #ffedd5 !important;
+      color: #c2410c !important;
+      font-weight: bold;
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+    }
+    @media print {
+      .blangko-table th.libur-header {
+        background-color: #fed7aa !important;
+        color: #9a3412 !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      .blangko-table td.libur-cell {
+        background-color: #ffedd5 !important;
+        color: #c2410c !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+    }
   </style>
   <!-- Aturan @page dinamis: otomatis berganti F4 Portrait vs F4 Landscape sesuai menu -->
   <style id="dynamicPageStyle">
@@ -1055,6 +1084,7 @@
             <button id="masterSubGuru" onclick="switchMasterSubTab('guru')" class="flex-1 min-w-[115px] py-2 px-3 rounded-xl text-sm font-semibold transition">Data Guru</button>
             <button id="masterSubTendik" onclick="switchMasterSubTab('tendik')" class="flex-1 min-w-[115px] py-2 px-3 rounded-xl text-sm font-semibold transition">Data Tendik</button>
             <button id="masterSubAkun" onclick="switchMasterSubTab('akun')" class="flex-1 min-w-[130px] py-2 px-3 rounded-xl text-sm font-semibold transition hidden">Akun Login</button>
+            <button id="masterSubLibur" onclick="switchMasterSubTab('libur')" class="hidden flex-1 min-w-[115px] py-2 px-3 rounded-xl text-sm font-semibold transition text-slate-600 hover:bg-slate-100">Hari Libur</button>
           </div>
 
           <!-- SUB 1: DATA SISWA -->
@@ -1206,6 +1236,87 @@
                     </tr>
                   </thead>
                   <tbody id="masterAkunBody" class="divide-y divide-slate-100"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+          <!-- PANEL HARI LIBUR NASIONAL (KHUSUS ADMIN) -->
+          <div id="masterPanelLibur" class="hidden space-y-4">
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                <div>
+                  <h3 id="liburFormTitle" class="text-base font-bold text-slate-900">Tambah Hari Libur Nasional</h3>
+                  <p class="text-xs text-slate-500 mt-0.5">Tanggal yang diisi otomatis ditandai <span class="font-semibold text-orange-700 bg-orange-100 px-1.5 py-0.5 rounded">orange (L)</span> pada daftar hadir siswa dan tidak dihitung sebagai hari efektif.</p>
+                </div>
+                <button type="button" id="btnLiburBatalEdit" onclick="resetLiburForm()" class="hidden px-3 py-1.5 rounded-xl border border-slate-300 text-xs font-semibold text-slate-600 hover:bg-slate-50">
+                  Batal Edit
+                </button>
+              </div>
+
+              <form id="liburForm" class="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
+                <div class="md:col-span-2">
+                  <label class="block text-xs font-semibold text-slate-600 mb-1">Tanggal Mulai *</label>
+                  <input type="date" id="liburTglMulai" required class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-orange-600">
+                </div>
+                <div id="liburTglSelesaiWrap" class="md:col-span-2">
+                  <label class="block text-xs font-semibold text-slate-600 mb-1">Selesai (opsional)</label>
+                  <input type="date" id="liburTglSelesai" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-orange-600">
+                </div>
+                <div class="md:col-span-3">
+                  <label class="block text-xs font-semibold text-slate-600 mb-1">Nama Hari Libur *</label>
+                  <input type="text" id="liburNama" required placeholder="Contoh: Tahun Baru Masehi" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-orange-600">
+                </div>
+                <div class="md:col-span-2">
+                  <label class="block text-xs font-semibold text-slate-600 mb-1">Jenis</label>
+                  <select id="liburJenis" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white focus:outline-none focus:border-orange-600">
+                    <option value="Libur Nasional">Libur Nasional</option>
+                    <option value="Cuti Bersama">Cuti Bersama</option>
+                    <option value="Libur Sekolah">Libur Sekolah</option>
+                  </select>
+                </div>
+                <div class="md:col-span-3">
+                  <label class="block text-xs font-semibold text-slate-600 mb-1">Keterangan (opsional)</label>
+                  <input type="text" id="liburKet" placeholder="Catatan singkat..." class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-orange-600">
+                </div>
+                <div class="md:col-span-12 flex flex-wrap items-center justify-between gap-2 pt-1">
+                  <span class="text-[11px] text-slate-400">Tip: isi <strong>Selesai</strong> hanya jika libur lebih dari 1 hari berurutan (maks. 60 hari sekaligus).</span>
+                  <button type="submit" id="btnSaveLibur" class="bg-orange-600 hover:bg-orange-700 text-white text-sm font-semibold px-5 py-2 rounded-xl shadow-sm transition">
+                    Simpan Hari Libur
+                  </button>
+                </div>
+              </form>
+            </div>
+
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+              <div class="p-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+                <div class="flex flex-wrap items-center gap-2">
+                  <select id="masterLiburFilterTahun" onchange="renderMasterLibur()" class="border border-slate-300 rounded-xl px-3 py-1.5 text-xs font-semibold bg-white text-slate-700 focus:outline-none focus:border-orange-600">
+                    <option value="ALL">Semua Tahun</option>
+                  </select>
+                  <input type="text" id="masterLiburSearch" oninput="renderMasterLibur()" placeholder="Cari nama / tanggal libur..." class="border border-slate-300 rounded-xl px-3 py-1.5 text-xs w-52 focus:outline-none focus:border-orange-600">
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <span id="masterLiburCount" class="text-xs text-slate-500">0 hari libur.</span>
+                  <button type="button" onclick="loadMasterLibur()" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold">Muat Ulang</button>
+                  <button type="button" onclick="exportMasterLiburCsv()" class="px-3 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold">Export CSV</button>
+                </div>
+              </div>
+
+              <div class="overflow-x-auto">
+                <table class="w-full text-sm text-left">
+                  <thead class="bg-slate-50 border-b border-slate-200 text-slate-600 text-xs uppercase tracking-wider">
+                    <tr>
+                      <th class="p-3 w-12 text-center">No</th>
+                      <th class="p-3 w-44">Tanggal</th>
+                      <th class="p-3">Nama Hari Libur</th>
+                      <th class="p-3 w-36 text-center">Jenis</th>
+                      <th class="p-3">Keterangan</th>
+                      <th class="p-3 w-32 text-center">Aksi</th>
+                    </tr>
+                  </thead>
+                  <tbody id="masterLiburBody" class="divide-y divide-slate-100">
+                    <tr><td colspan="6" class="p-8 text-center text-slate-400">Belum ada data hari libur.</td></tr>
+                  </tbody>
                 </table>
               </div>
             </div>
@@ -1933,6 +2044,15 @@
       if (currentUser) loadDashboardCharts();
     });
 
+    // State Hari Libur Nasional & Reset Kehadiran
+    let hariLiburList = [];
+    let hariLiburFiltered = [];
+    let hariLiburByMonthCache = {};
+    let currentCetakLiburMap = {};
+    let currentInputLibur = null;
+    let liburEditId = "";
+    let resetKelasCache = [];
+
     renderLogos();
     loadKopConfig();
     initTtdCanvas();
@@ -1941,6 +2061,7 @@
       if (e.key === "Escape") {
         closeRaporModal();
         closeAkunModal();
+        closeResetAbsensiModal();
       }
     });
 
@@ -2013,6 +2134,13 @@
       document.getElementById("navMaster").classList.toggle("hidden", !canAccessMaster);
       document.getElementById("dashBtnMaster").classList.toggle("hidden", !canAccessMaster);
       document.getElementById("masterSubAkun").classList.toggle("hidden", !isAdmin);
+
+      const masterSubLiburEl = document.getElementById("masterSubLibur");
+      if (masterSubLiburEl) masterSubLiburEl.classList.toggle("hidden", !isAdmin);
+
+      const btnResetEl = document.getElementById("btnOpenResetAbsensi");
+      if (btnResetEl) btnResetEl.classList.toggle("hidden", !isAdmin);
+
       document.getElementById("navRapor").classList.toggle("hidden", !canAccessRapor);
       document.getElementById("dashBtnRapor").classList.toggle("hidden", !canAccessRapor);
 
@@ -2357,6 +2485,8 @@
     async function loadSiswa() {
       const kelas = document.getElementById("pilihKelas").value;
       const tanggal = document.getElementById("tglAbsen").value;
+      checkInputTanggalLibur(tanggal);
+
       const tbody = document.getElementById("siswaList");
       document.getElementById("siswaContainer").classList.remove("hidden");
       document.getElementById("inputSummaryStrip").classList.add("hidden");
@@ -2439,6 +2569,16 @@
 
     async function simpanAbsensi() {
       if (currentSiswa.length === 0) return;
+
+      const tglCheck = document.getElementById("tglAbsen").value;
+      const liburInfo = await checkInputTanggalLibur(tglCheck);
+      if (liburInfo) {
+        const lanjut = confirm(
+          `Perhatian: Tanggal ${tglCheck} tercatat sebagai ${liburInfo.jenis} (${liburInfo.nama}) dan tidak dihitung sebagai hari efektif.\n\nTetap simpan absensi?`
+        );
+        if (!lanjut) return;
+      }
+
       const btn = document.getElementById("btnSimpan");
       btn.disabled = true; btn.innerText = "Menyimpan...";
 
@@ -2454,7 +2594,7 @@
           method: "POST",
           body: JSON.stringify({
             action: "simpanAbsensi",
-            tanggal: document.getElementById("tglAbsen").value,
+            tanggal: tglCheck,
             kelas: document.getElementById("pilihKelas").value,
             mapel: currentUser.mapel,
             id_guru: currentUser.id_guru,
@@ -2517,7 +2657,7 @@
       }
     }
 
-    // KHUSUS ADMIN & KEPSEK: Hanya memuat & menampilkan persentase per kelas (tanpa rincian H/S/I/A)
+    // KHUSUS ADMIN & KEPSEK: Hanya menampilkan persentase per kelas (5 kolom, tanpa rincian H/S/I/A)
     async function loadRekapSummaryPerKelas() {
       const bulan = document.getElementById("rekapBulan").value || defaultBulan;
       const bulanLabel = formatBulanLabel(bulan);
@@ -2696,12 +2836,15 @@
       out.innerHTML = `<div class="py-8 text-center text-slate-400">Menyiapkan blangko daftar hadir...</div>`;
 
       try {
-        const res = await fetch(GAS_URL, {
-          method: "POST",
-          body: JSON.stringify({ action: "getRekapHarian", kelas, bulan, mapel: currentUser.mapel })
-        });
-        const result = await res.json();
-        currentCetakData = result.data || [];
+        const [resAbsen, liburMap] = await Promise.all([
+          fetch(GAS_URL, {
+            method: "POST",
+            body: JSON.stringify({ action: "getRekapHarian", kelas, bulan, mapel: currentUser.mapel })
+          }).then(r => r.json()),
+          fetchHolidayMapForMonth(bulan, true)
+        ]);
+        currentCetakData = resAbsen.data || [];
+        currentCetakLiburMap = liburMap || {};
         renderBlangko();
       } catch (_) {
         out.innerHTML = `<div class="py-8 text-center text-red-500">Gagal memuat data blangko.</div>`;
@@ -2737,45 +2880,100 @@
 
       let thDays = "";
       let thDayNames = "";
+      let hariKerja = 0;
+      let liburDiHariKerja = 0;
+      const holidaysInMonth = [];
+
       for (let d = 1; d <= daysInMonth; d++) {
         const dow = new Date(year, monthIdx, d).getDay();
         const isWk = dow === 0 || dow === 6;
-        thDays += `<th class="text-center ${isWk ? 'bg-red-100' : ''}" style="min-width:19px;">${String(d).padStart(2, "0")}</th>`;
-        thDayNames += `<th class="text-center font-normal ${isWk ? 'bg-red-100' : ''}">${HARI_SINGKAT[dow]}</th>`;
+        const dateKey = `${yearStr}-${monthStr}-${String(d).padStart(2, "0")}`;
+        const libur = currentCetakLiburMap[dateKey] || null;
+        const isLibur = !!libur;
+
+        if (!isWk) {
+          hariKerja++;
+          if (isLibur) liburDiHariKerja++;
+        }
+        if (isLibur) {
+          holidaysInMonth.push({ day: d, isWk, ...libur });
+        }
+
+        const thCls = isLibur ? "libur-header" : (isWk ? "bg-red-100" : "");
+        const thTitle = isLibur
+          ? `title="${escapeHtml(libur.nama)} (${escapeHtml(libur.jenis)})"`
+          : "";
+        thDays += `<th class="text-center ${thCls}" style="min-width:19px;" ${thTitle}>${String(d).padStart(2, "0")}</th>`;
+        thDayNames += `<th class="text-center font-normal ${thCls}" ${thTitle}>${HARI_SINGKAT[dow]}</th>`;
       }
 
+      const hariEfektif = Math.max(0, hariKerja - liburDiHariKerja);
+
       const bodyRows = currentCetakData.map((s, idx) => {
+        const hasHarian = s.harian && typeof s.harian === "object";
         let dayCells = "";
+        let rowS = 0, rowI = 0, rowA = 0;
+
         for (let d = 1; d <= daysInMonth; d++) {
           const dow = new Date(year, monthIdx, d).getDay();
           const isWk = dow === 0 || dow === 6;
-          if (isWk) {
+          const dateKey = `${yearStr}-${monthStr}-${String(d).padStart(2, "0")}`;
+          const libur = currentCetakLiburMap[dateKey] || null;
+
+          if (libur) {
+            dayCells += `<td class="text-center libur-cell" title="${escapeHtml(libur.nama)} (${escapeHtml(libur.jenis)})">L</td>`;
+          } else if (isWk) {
             dayCells += `<td class="weekend-cell"></td>`;
           } else {
-            const st = (s.harian && s.harian[d]) ? s.harian[d] : "";
+            const st = (hasHarian && s.harian[d]) ? s.harian[d] : "";
             let txt = "";
             let color = "";
             if (st === "H") {
               txt = modeHadir === "dot" ? "•" : (modeHadir === "H" ? "H" : "");
               color = "color:#047857;font-weight:bold;";
-            } else if (st === "S") { txt = "S"; color = "color:#b45309;font-weight:bold;"; }
-            else if (st === "I") { txt = "I"; color = "color:#1d4ed8;font-weight:bold;"; }
-            else if (st === "A") { txt = "A"; color = "color:#b91c1c;font-weight:bold;"; }
+            } else if (st === "S") { txt = "S"; color = "color:#b45309;font-weight:bold;"; rowS++; }
+            else if (st === "I") { txt = "I"; color = "color:#1d4ed8;font-weight:bold;"; rowI++; }
+            else if (st === "A") { txt = "A"; color = "color:#b91c1c;font-weight:bold;"; rowA++; }
             dayCells += `<td class="text-center" style="${color}">${txt}</td>`;
           }
         }
+
+        const outS = hasHarian ? (rowS || "") : (s.S || "");
+        const outI = hasHarian ? (rowI || "") : (s.I || "");
+        const outA = hasHarian ? (rowA || "") : (s.A || "");
+
         return `
           <tr>
             <td class="text-center">${idx + 1}</td>
             <td class="text-left whitespace-nowrap px-1.5">${escapeHtml(s.nama).toUpperCase()}</td>
             <td class="text-center">${escapeHtml(s.lp)}</td>
             ${dayCells}
-            <td class="text-center font-semibold">${s.S || ""}</td>
-            <td class="text-center font-semibold">${s.I || ""}</td>
-            <td class="text-center font-semibold">${s.A || ""}</td>
+            <td class="text-center font-semibold">${outS}</td>
+            <td class="text-center font-semibold">${outI}</td>
+            <td class="text-center font-semibold">${outA}</td>
           </tr>
         `;
       }).join("");
+
+      const liburLegendItems = holidaysInMonth.map(h =>
+        `<strong>${String(h.day).padStart(2, "0")} ${namaBulan}</strong>: ${escapeHtml(h.nama)} (${escapeHtml(h.jenis)}${h.isWk ? ", akhir pekan" : ""})`
+      ).join(" &nbsp;|&nbsp; ");
+
+      const legendHtml = `
+        <div class="mt-2.5 flex flex-wrap items-center gap-x-5 gap-y-1 text-left" style="font-family:Arial,sans-serif;font-size:10px;">
+          <div class="flex items-center gap-1.5">
+            <span class="inline-block w-3.5 h-3 border border-slate-400" style="background:#fee2e2;-webkit-print-color-adjust:exact;print-color-adjust:exact;"></span>
+            <span>Sabtu / Minggu</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <span class="inline-block w-3.5 h-3 border border-orange-400 libur-header text-[8px] font-bold text-center leading-[10px]">L</span>
+            <span>Hari Libur Nasional / Cuti Bersama / Libur Sekolah (tidak dihitung hari efektif)</span>
+          </div>
+        </div>
+        ${holidaysInMonth.length > 0
+          ? `<div class="mt-1 text-left text-orange-900" style="font-family:Arial,sans-serif;font-size:10px;"><strong>Daftar Libur Bulan Ini:</strong> ${liburLegendItems}</div>`
+          : ""}
+      `;
 
       out.innerHTML = `
         <div class="text-black min-w-[960px] print-fit">
@@ -2785,9 +2983,12 @@
             <div>TAHUN PELAJARAN ${escapeHtml(tapel)}</div>
           </div>
 
-          <div class="flex gap-16 text-left font-semibold mb-1.5" style="font-family:Arial,sans-serif;font-size:11px;">
+          <div class="flex flex-wrap gap-x-10 gap-y-1 text-left font-semibold mb-1.5" style="font-family:Arial,sans-serif;font-size:11px;">
             <div>Bulan : ${namaBulan}</div>
             <div>Tahun : ${year}</div>
+            <div>Hari Kerja : ${hariKerja} hari</div>
+            <div class="text-orange-800">Hari Libur : ${liburDiHariKerja} hari</div>
+            <div class="text-emerald-800">Hari Efektif : ${hariEfektif} hari</div>
           </div>
 
           <table class="blangko-table">
@@ -2809,7 +3010,9 @@
             <tbody>${bodyRows}</tbody>
           </table>
 
-          <div class="flex justify-between mt-7 px-8 text-center" style="font-family:Arial,sans-serif;font-size:11px;">
+          ${legendHtml}
+
+          <div class="flex justify-between mt-6 px-8 text-center" style="font-family:Arial,sans-serif;font-size:11px;">
             <div>
               <div>Mengetahui</div>
               <div>${escapeHtml(jabKepsek)}</div>
@@ -3297,27 +3500,44 @@
     // ================= DATA MASTER & PTK (SINKRON LANGSUNG) =================
     function switchMasterSubTab(sub) {
       const isAdmin = isAdminRole(currentUser);
-      if (sub === "akun" && !isAdmin) sub = "siswa";
-      if (!["siswa", "guru", "tendik", "akun"].includes(sub)) sub = "siswa";
+      if ((sub === "akun" || sub === "libur") && !isAdmin) sub = "siswa";
+      if (!["siswa", "guru", "tendik", "akun", "libur"].includes(sub)) sub = "siswa";
       masterSubTab = sub;
       localStorage.setItem(STORAGE_KEYS.masterSubTab, sub);
 
-      const btns = { siswa: "masterSubSiswa", guru: "masterSubGuru", tendik: "masterSubTendik", akun: "masterSubAkun" };
-      const panels = { siswa: "masterPanelSiswa", guru: "masterPanelGuru", tendik: "masterPanelTendik", akun: "masterPanelAkun" };
+      const btns = {
+        siswa: "masterSubSiswa",
+        guru: "masterSubGuru",
+        tendik: "masterSubTendik",
+        akun: "masterSubAkun",
+        libur: "masterSubLibur"
+      };
+      const panels = {
+        siswa: "masterPanelSiswa",
+        guru: "masterPanelGuru",
+        tendik: "masterPanelTendik",
+        akun: "masterPanelAkun",
+        libur: "masterPanelLibur"
+      };
 
       Object.keys(btns).forEach(k => {
         const active = k === sub;
-        document.getElementById(panels[k]).classList.toggle("hidden", !active);
-        document.getElementById(btns[k]).className = active
-          ? "flex-1 min-w-[115px] py-2 px-3 rounded-xl text-sm font-semibold transition bg-sidebar text-white shadow-sm"
-          : "flex-1 min-w-[115px] py-2 px-3 rounded-xl text-sm font-semibold transition text-slate-600 hover:bg-slate-100";
-        if (k === "akun" && !isAdmin) document.getElementById(btns[k]).classList.add("hidden");
+        const panelEl = document.getElementById(panels[k]);
+        const btnEl = document.getElementById(btns[k]);
+        if (panelEl) panelEl.classList.toggle("hidden", !active);
+        if (btnEl) {
+          btnEl.className = active
+            ? "flex-1 min-w-[115px] py-2 px-3 rounded-xl text-sm font-semibold transition bg-sidebar text-white shadow-sm"
+            : "flex-1 min-w-[115px] py-2 px-3 rounded-xl text-sm font-semibold transition text-slate-600 hover:bg-slate-100";
+          if ((k === "akun" || k === "libur") && !isAdmin) btnEl.classList.add("hidden");
+        }
       });
 
       if (sub === "siswa") loadMasterSiswa();
       else if (sub === "guru") loadMasterGuru();
       else if (sub === "tendik") loadMasterTendik();
       else if (sub === "akun") loadAkunAkses();
+      else if (sub === "libur") loadMasterLibur();
     }
 
     async function loadMasterSiswa() {
@@ -3753,6 +3973,407 @@
       }
     }
 
+    // ================= RESET KEHADIRAN (KHUSUS ADMIN) =================
+    function populateResetKelasOptions(includeAll) {
+      const sel = document.getElementById("resetKelas");
+      if (!sel) return;
+      const prev = sel.value;
+      const list = resetKelasCache.length ? resetKelasCache : knownAllKelas;
+      let html = includeAll ? `<option value="ALL">Semua Kelas</option>` : "";
+      html += list.map(k => `<option value="${escapeHtml(k)}">${escapeHtml(formatKelasLabel(k))}</option>`).join("");
+      sel.innerHTML = html;
+
+      if (includeAll && (prev === "ALL" || list.includes(prev))) {
+        sel.value = prev;
+      } else if (!includeAll && list.includes(prev)) {
+        sel.value = prev;
+      } else if (list.length > 0 && !includeAll) {
+        sel.value = list[0];
+      }
+    }
+
+    function onResetScopeChange() {
+      const scope = document.getElementById("resetScope").value;
+      const isHari = scope === "HARI";
+      const isBulan = scope === "BULAN";
+      const isKelas = scope === "KELAS";
+      const isSemua = scope === "SEMUA";
+
+      document.getElementById("resetTglWrap").classList.toggle("hidden", !isHari);
+      document.getElementById("resetBulanWrap").classList.toggle("hidden", !isBulan);
+      document.getElementById("resetKelasWrap").classList.toggle("hidden", isSemua);
+      document.getElementById("resetAllWarning").classList.toggle("hidden", !isSemua);
+
+      if (!isSemua) {
+        populateResetKelasOptions(!isKelas);
+      }
+
+      const expected = isSemua ? "RESET SEMUA" : "RESET";
+      document.getElementById("resetConfirmLabel").innerHTML =
+        `Ketik <code class="text-red-600 font-bold">${expected}</code> untuk konfirmasi`;
+      document.getElementById("resetConfirmText").value = "";
+    }
+
+    async function openResetAbsensiModal() {
+      if (!isAdminRole(currentUser)) return;
+      const modal = document.getElementById("resetAbsensiModal");
+      if (!modal) {
+        alert("Modal Reset Kehadiran belum dipasang di HTML.");
+        return;
+      }
+      document.getElementById("resetScope").value = "HARI";
+      document.getElementById("resetTanggal").value = document.getElementById("tglAbsen").value || defaultTgl;
+      document.getElementById("resetBulan").value = document.getElementById("rekapBulan").value || defaultBulan;
+      document.getElementById("resetArsipkan").checked = true;
+      document.getElementById("resetConfirmText").value = "";
+
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+
+      resetKelasCache = await ensureAllKelasLoaded();
+      onResetScopeChange();
+    }
+
+    function closeResetAbsensiModal() {
+      const modal = document.getElementById("resetAbsensiModal");
+      if (!modal) return;
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    }
+
+    const resetAbsensiFormEl = document.getElementById("resetAbsensiForm");
+    if (resetAbsensiFormEl) {
+      resetAbsensiFormEl.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        if (!isAdminRole(currentUser)) return;
+
+        const scope = document.getElementById("resetScope").value;
+        const expected = scope === "SEMUA" ? "RESET SEMUA" : "RESET";
+        const confirmText = document.getElementById("resetConfirmText").value.trim();
+
+        if (confirmText.toUpperCase() !== expected) {
+          alert(`Ketik persis "${expected}" pada kolom konfirmasi.`);
+          return;
+        }
+
+        const tanggal = document.getElementById("resetTanggal").value;
+        const bulan = document.getElementById("resetBulan").value;
+        const kelas = scope === "SEMUA" ? "ALL" : document.getElementById("resetKelas").value;
+        const arsipkan = document.getElementById("resetArsipkan").checked;
+
+        if (scope === "HARI" && !tanggal) { alert("Pilih tanggal terlebih dahulu."); return; }
+        if (scope === "BULAN" && !bulan) { alert("Pilih bulan terlebih dahulu."); return; }
+        if (scope === "KELAS" && (!kelas || kelas === "ALL")) { alert("Pilih satu kelas spesifik."); return; }
+
+        const targetLabel = scope === "SEMUA"
+          ? "SEMUA data kehadiran di seluruh kelas dan tanggal"
+          : (scope === "HARI"
+            ? `kehadiran tanggal ${tanggal} (${kelas === "ALL" ? "semua kelas" : formatKelasLabel(kelas)})`
+            : (scope === "BULAN"
+              ? `kehadiran bulan ${formatBulanLabel(bulan)} (${kelas === "ALL" ? "semua kelas" : formatKelasLabel(kelas)})`
+              : `seluruh kehadiran ${formatKelasLabel(kelas)}`));
+
+        if (!confirm(`Yakin ingin mereset ${targetLabel}?`)) return;
+
+        const btn = document.getElementById("btnDoResetAbsensi");
+        btn.disabled = true;
+        btn.innerText = "Memproses...";
+
+        try {
+          const res = await fetch(GAS_URL, {
+            method: "POST",
+            body: JSON.stringify({
+              action: "resetAbsensi",
+              actor_id: currentUser.id_guru,
+              scope,
+              tanggal,
+              bulan,
+              kelas,
+              arsipkan,
+              confirm_text: confirmText
+            })
+          });
+          const result = await res.json();
+          alert(result.message || "Selesai.");
+          if (result.status === "success") {
+            closeResetAbsensiModal();
+            if (currentTab === "rekap") await loadRekap();
+            loadDashboardStats();
+            loadDashboardCharts();
+          }
+        } catch (_) {
+          alert("Gagal mereset data kehadiran. Pastikan Code.gs sudah diperbarui & di-deploy versi baru.");
+        } finally {
+          btn.disabled = false;
+          btn.innerText = "Hapus Data Kehadiran";
+        }
+      });
+    }
+
+    // ================= MASTER HARI LIBUR NASIONAL (ADMIN) =================
+    function formatTanggalIndoShort(isoDate) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(String(isoDate || ""))) return isoDate || "-";
+      const [y, m, d] = isoDate.split("-").map(Number);
+      const dow = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
+      const namaHari = HARI_SINGKAT[dow] || "";
+      const namaBulan = (BULAN_INDO[m - 1] || "").slice(0, 3);
+      return `${namaHari}, ${String(d).padStart(2, "0")} ${namaBulan} ${y}`;
+    }
+
+    async function fetchHolidayMapForMonth(bulan, forceRefresh = false) {
+      if (!/^\d{4}-\d{2}$/.test(String(bulan || ""))) return {};
+      if (!forceRefresh && hariLiburByMonthCache[bulan]) return hariLiburByMonthCache[bulan];
+      try {
+        const res = await fetch(GAS_URL, {
+          method: "POST",
+          body: JSON.stringify({ action: "getHariLibur", bulan })
+        });
+        const json = await res.json();
+        const map = (json.status === "success" && json.map) ? json.map : {};
+        hariLiburByMonthCache[bulan] = map;
+        return map;
+      } catch (_) {
+        return hariLiburByMonthCache[bulan] || {};
+      }
+    }
+
+    async function checkInputTanggalLibur(tanggal) {
+      const tglEl = document.getElementById("tglAbsen");
+      const container = document.getElementById("siswaContainer");
+      let banner = document.getElementById("inputLiburBanner");
+      if (!banner && container && container.parentNode) {
+        banner = document.createElement("div");
+        banner.id = "inputLiburBanner";
+        banner.className = "hidden rounded-xl bg-orange-50 border border-orange-300 text-orange-900 px-4 py-3 text-xs leading-relaxed";
+        container.parentNode.insertBefore(banner, container);
+      }
+
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(String(tanggal || ""))) {
+        currentInputLibur = null;
+        if (banner) banner.classList.add("hidden");
+        if (tglEl) tglEl.classList.remove("border-orange-500", "bg-orange-50");
+        return null;
+      }
+
+      const map = await fetchHolidayMapForMonth(tanggal.slice(0, 7));
+      const info = map[tanggal] || null;
+      currentInputLibur = info;
+
+      if (info) {
+        if (tglEl) tglEl.classList.add("border-orange-500", "bg-orange-50");
+        if (banner) {
+          banner.classList.remove("hidden");
+          banner.innerHTML = `<strong>${escapeHtml(info.jenis)}:</strong> ${escapeHtml(info.nama)}${info.ket ? " — " + escapeHtml(info.ket) : ""}. Tanggal <strong>${escapeHtml(tanggal)}</strong> ditandai <span class="font-bold text-orange-700">orange (L)</span> pada daftar hadir siswa dan tidak dihitung sebagai hari efektif.`;
+        }
+      } else {
+        if (tglEl) tglEl.classList.remove("border-orange-500", "bg-orange-50");
+        if (banner) banner.classList.add("hidden");
+      }
+      return info;
+    }
+
+    async function loadMasterLibur() {
+      const tbody = document.getElementById("masterLiburBody");
+      if (!tbody) return;
+      tbody.innerHTML = `<tr><td colspan="6" class="p-8 text-center text-slate-400">Memuat daftar hari libur...</td></tr>`;
+      try {
+        const res = await fetch(GAS_URL, {
+          method: "POST",
+          body: JSON.stringify({ action: "getHariLibur", tahun: "ALL" })
+        });
+        const result = await res.json();
+        if (result.status !== "success") {
+          tbody.innerHTML = `<tr><td colspan="6" class="p-8 text-center text-red-600 text-xs">${escapeHtml(result.message || "Gagal memuat data hari libur.")}</td></tr>`;
+          return;
+        }
+        hariLiburList = Array.isArray(result.data) ? result.data : [];
+        populateLiburYearFilter();
+        renderMasterLibur();
+      } catch (_) {
+        tbody.innerHTML = `<tr><td colspan="6" class="p-8 text-center text-red-500">Gagal terhubung ke server GAS. Pastikan Code.gs sudah diperbarui &amp; di-deploy versi baru.</td></tr>`;
+      }
+    }
+
+    function populateLiburYearFilter() {
+      const sel = document.getElementById("masterLiburFilterTahun");
+      if (!sel) return;
+      const prev = sel.value || "ALL";
+      const years = new Set([defaultTgl.slice(0, 4)]);
+      hariLiburList.forEach(item => {
+        if (item.tanggal && item.tanggal.length >= 4) years.add(item.tanggal.slice(0, 4));
+      });
+      const sortedYears = Array.from(years).sort();
+      sel.innerHTML = `<option value="ALL">Semua Tahun</option>` +
+        sortedYears.map(y => `<option value="${escapeHtml(y)}">Tahun ${escapeHtml(y)}</option>`).join("");
+      sel.value = (prev === "ALL" || years.has(prev)) ? prev : "ALL";
+    }
+
+    function renderMasterLibur() {
+      const tbody = document.getElementById("masterLiburBody");
+      if (!tbody) return;
+      const filterTahun = document.getElementById("masterLiburFilterTahun").value || "ALL";
+      const q = document.getElementById("masterLiburSearch").value.trim().toLowerCase();
+
+      hariLiburFiltered = hariLiburList.filter(item => {
+        if (filterTahun !== "ALL" && !String(item.tanggal).startsWith(filterTahun)) return false;
+        if (q) {
+          const hay = `${item.tanggal} ${item.nama} ${item.jenis} ${item.ket}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      document.getElementById("masterLiburCount").innerText =
+        `Menampilkan ${hariLiburFiltered.length} dari ${hariLiburList.length} hari libur.`;
+
+      if (hariLiburFiltered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="p-8 text-center text-slate-400">Belum ada hari libur terdaftar untuk filter ini.</td></tr>`;
+        return;
+      }
+
+      const jenisBadge = {
+        "Libur Nasional": "bg-orange-50 text-orange-700 border-orange-300",
+        "Cuti Bersama": "bg-amber-50 text-amber-800 border-amber-300",
+        "Libur Sekolah": "bg-sky-50 text-sky-700 border-sky-200"
+      };
+
+      tbody.innerHTML = hariLiburFiltered.map((item, idx) => `
+        <tr class="hover:bg-orange-50/40">
+          <td class="p-3 text-center text-xs text-slate-500">${idx + 1}</td>
+          <td class="p-3">
+            <span class="inline-block px-2 py-0.5 rounded-md bg-orange-100 text-orange-900 font-semibold text-xs border border-orange-200">${escapeHtml(formatTanggalIndoShort(item.tanggal))}</span>
+            <div class="text-[11px] text-slate-400 mt-0.5 font-mono">${escapeHtml(item.tanggal)}</div>
+          </td>
+          <td class="p-3 font-medium text-slate-800">${escapeHtml(item.nama)}</td>
+          <td class="p-3 text-center">
+            <span class="inline-block px-2 py-0.5 rounded-full text-[11px] font-semibold border ${jenisBadge[item.jenis] || 'bg-orange-50 text-orange-700 border-orange-200'}">${escapeHtml(item.jenis)}</span>
+          </td>
+          <td class="p-3 text-xs text-slate-600">${escapeHtml(item.ket || "-")}</td>
+          <td class="p-3 text-center">
+            <div class="flex justify-center gap-1.5">
+              <button type="button" onclick="editMasterLibur(${idx})" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold">Edit</button>
+              <button type="button" onclick="deleteMasterLibur(${idx})" class="px-2.5 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 text-xs font-semibold">Hapus</button>
+            </div>
+          </td>
+        </tr>
+      `).join("");
+    }
+
+    function editMasterLibur(idx) {
+      const item = hariLiburFiltered[idx];
+      if (!item) return;
+      liburEditId = item.id_libur;
+      document.getElementById("liburFormTitle").innerText = "Edit Hari Libur Nasional";
+      document.getElementById("liburTglMulai").value = item.tanggal;
+      document.getElementById("liburTglSelesai").value = item.tanggal;
+      document.getElementById("liburTglSelesaiWrap").classList.add("hidden");
+      document.getElementById("liburNama").value = item.nama;
+      document.getElementById("liburJenis").value = item.jenis || "Libur Nasional";
+      document.getElementById("liburKet").value = item.ket || "";
+      document.getElementById("btnSaveLibur").innerText = "Simpan Perubahan";
+      document.getElementById("btnLiburBatalEdit").classList.remove("hidden");
+      document.getElementById("liburForm").scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+
+    function resetLiburForm() {
+      liburEditId = "";
+      const formEl = document.getElementById("liburForm");
+      if (!formEl) return;
+      formEl.reset();
+      document.getElementById("liburFormTitle").innerText = "Tambah Hari Libur Nasional";
+      document.getElementById("liburTglSelesaiWrap").classList.remove("hidden");
+      document.getElementById("liburJenis").value = "Libur Nasional";
+      document.getElementById("btnSaveLibur").innerText = "Simpan Hari Libur";
+      document.getElementById("btnLiburBatalEdit").classList.add("hidden");
+    }
+
+    const liburFormEl = document.getElementById("liburForm");
+    if (liburFormEl) {
+      liburFormEl.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        if (!isAdminRole(currentUser)) return;
+
+        const tglMulai = document.getElementById("liburTglMulai").value;
+        const tglSelesai = liburEditId ? tglMulai : (document.getElementById("liburTglSelesai").value || tglMulai);
+        const nama = document.getElementById("liburNama").value.trim();
+        const jenis = document.getElementById("liburJenis").value;
+        const ket = document.getElementById("liburKet").value.trim();
+
+        if (!tglMulai || !nama) {
+          alert("Tanggal mulai dan nama hari libur wajib diisi.");
+          return;
+        }
+
+        const btn = document.getElementById("btnSaveLibur");
+        btn.disabled = true;
+        btn.innerText = "Menyimpan...";
+
+        try {
+          const res = await fetch(GAS_URL, {
+            method: "POST",
+            body: JSON.stringify({
+              action: "saveHariLibur",
+              actor_id: currentUser.id_guru,
+              mode: liburEditId ? "edit" : "add",
+              original_id: liburEditId,
+              tanggal_mulai: tglMulai,
+              tanggal_selesai: tglSelesai,
+              nama,
+              jenis,
+              ket
+            })
+          });
+          const result = await res.json();
+          alert(result.message || "Selesai.");
+          if (result.status === "success") {
+            hariLiburByMonthCache = {};
+            resetLiburForm();
+            document.getElementById("masterLiburFilterTahun").value = "ALL";
+            await loadMasterLibur();
+          }
+        } catch (_) {
+          alert("Gagal menyimpan hari libur. Pastikan Code.gs sudah diperbarui & di-deploy versi baru.");
+        } finally {
+          btn.disabled = false;
+          btn.innerText = liburEditId ? "Simpan Perubahan" : "Simpan Hari Libur";
+        }
+      });
+    }
+
+    async function deleteMasterLibur(idx) {
+      if (!isAdminRole(currentUser)) return;
+      const item = hariLiburFiltered[idx];
+      if (!item || !confirm(`Hapus hari libur "${item.nama}" (${item.tanggal})?`)) return;
+
+      try {
+        const res = await fetch(GAS_URL, {
+          method: "POST",
+          body: JSON.stringify({
+            action: "deleteHariLibur",
+            actor_id: currentUser.id_guru,
+            id_libur: item.id_libur
+          })
+        });
+        const result = await res.json();
+        alert(result.message || "Selesai.");
+        if (result.status === "success") {
+          hariLiburByMonthCache = {};
+          if (liburEditId === item.id_libur) resetLiburForm();
+          await loadMasterLibur();
+        }
+      } catch (_) {
+        alert("Gagal menghapus hari libur.");
+      }
+    }
+
+    function exportMasterLiburCsv() {
+      let csv = "No,ID_Libur,Tanggal,Nama_Hari_Libur,Jenis,Keterangan\n";
+      hariLiburFiltered.forEach((item, i) => {
+        csv += `${i + 1},"${csvEsc(item.id_libur)}","${csvEsc(item.tanggal)}","${csvEsc(item.nama)}","${csvEsc(item.jenis)}","${csvEsc(item.ket)}"\n`;
+      });
+      triggerDownloadCsv("Daftar_Hari_Libur_Nasional.csv", csv);
+    }
+
     // ================= LOGOUT =================
     function logout() {
       currentUser = null;
@@ -3771,6 +4392,13 @@
       masterTendikList = [];
       masterTendikFiltered = [];
       akunList = [];
+      hariLiburList = [];
+      hariLiburFiltered = [];
+      hariLiburByMonthCache = {};
+      currentCetakLiburMap = {};
+      currentInputLibur = null;
+      liburEditId = "";
+      resetKelasCache = [];
       activeRaporItem = null;
       knownAllKelas = [];
       // Hapus sesi pengguna, pertahankan kop surat agar operator tidak perlu isi ulang
@@ -3784,6 +4412,9 @@
       document.getElementById("loginSection").classList.remove("hidden");
       document.getElementById("password").value = "";
       document.getElementById("tglAbsen").value = defaultTgl;
+      document.getElementById("tglAbsen").classList.remove("border-orange-500", "bg-orange-50");
+      const liburBannerEl = document.getElementById("inputLiburBanner");
+      if (liburBannerEl) liburBannerEl.classList.add("hidden");
       document.getElementById("rekapBulan").value = defaultBulan;
       document.getElementById("cetakBulan").value = defaultBulan;
       if (chartBarKelas) { chartBarKelas.destroy(); chartBarKelas = null; }
@@ -3798,10 +4429,12 @@
       document.getElementById("dashChartDonutBadge").textContent = "-";
       document.getElementById("dashChartBarNote").classList.add("hidden");
       document.getElementById("dashChartBarNote").textContent = "";
+      resetLiburForm();
       setPrintPageMode("landscape");
       resetOnePageVars();
       closeRaporModal();
       closeAkunModal();
+      closeResetAbsensiModal();
       toggleSidebar(false);
     }
   </script>
