@@ -710,7 +710,7 @@
                 <div id="rekapSumPrintFooter" class="hidden rapor-print-footer justify-between mt-7 px-8 text-center">
                   <div>
                     <div>Mengetahui,</div>
-                    <div class="ttd-jabatan-kepsek">Plt. Kepala SD Negeri Srengseng 01</div>
+                    <div class="ttd-jabatan-kepsek">Kepala SD Negeri Srengseng 01</div>
                     <div class="rapor-sig-spacer"></div>
                     <div class="ttd-nama-kepsek font-bold underline">Asih Meiyanti, M.Pd</div>
                     <div class="ttd-nip-kepsek">NIP. 198205132008012018</div>
@@ -999,7 +999,7 @@
                 <div id="raporSummaryPrintFooter" class="hidden rapor-print-footer justify-between mt-7 px-8 text-center">
                   <div>
                     <div>Mengetahui,</div>
-                    <div class="ttd-jabatan-kepsek">Plt. Kepala SD Negeri Srengseng 01</div>
+                    <div class="ttd-jabatan-kepsek">Kepala SD Negeri Srengseng 01</div>
                     <div class="rapor-sig-spacer"></div>
                     <div class="ttd-nama-kepsek font-bold underline">Asih Meiyanti, M.Pd</div>
                     <div class="ttd-nip-kepsek">NIP. 198205132008012018</div>
@@ -1075,7 +1075,7 @@
                 <div id="raporPrintFooter" class="hidden rapor-print-footer justify-between mt-7 px-8 text-center">
                   <div>
                     <div>Mengetahui,</div>
-                    <div class="ttd-jabatan-kepsek">Plt. Kepala SD Negeri Srengseng 01</div>
+                    <div class="ttd-jabatan-kepsek">Kepala SD Negeri Srengseng 01</div>
                     <div class="rapor-sig-spacer"></div>
                     <div id="raporPrintKepsek" class="ttd-nama-kepsek font-bold underline">Asih Meiyanti, M.Pd</div>
                     <div id="raporPrintNipKepsek" class="ttd-nip-kepsek">NIP. 198205132008012018</div>
@@ -1511,7 +1511,7 @@
       sekolah: "SD NEGERI SRENGSENG 01",
       alamat: "Alamat: .................................................................",
       kontak: "Telp.: ......................... | Pos-el: .........................",
-      jabatanKepsek: "Plt. Kepala SD Negeri Srengseng 01",
+      jabatanKepsek: "Kepala SD Negeri Srengseng 01",
       logoKiriUrl: "",  // Opsional: upload di UI atau isi "logo-dki.png"
       logoKananUrl: ""  // Opsional: upload di UI atau isi "logo-sekolah.png"
     };
@@ -1941,7 +1941,7 @@
       const kepsek = document.getElementById("cetakKepsek").value || "Asih Meiyanti, M.Pd";
       const nipKepsek = document.getElementById("cetakNipKepsek").value || "";
       const tglSurat = document.getElementById("cetakTglSurat").value || "..............................";
-      const jab = kopConfig.jabatanKepsek || "Plt. Kepala SD Negeri Srengseng 01";
+      const jab = kopConfig.jabatanKepsek || "Kepala SD Negeri Srengseng 01";
 
       document.querySelectorAll(".ttd-jabatan-kepsek").forEach(el => el.innerText = jab);
       document.querySelectorAll(".ttd-nama-kepsek").forEach(el => el.innerText = kepsek);
@@ -2887,7 +2887,7 @@
       const nipKepsek = document.getElementById("cetakNipKepsek").value || "";
       const nipGuru = document.getElementById("cetakNipGuru").value || "";
       const tglSurat = document.getElementById("cetakTglSurat").value || "..............................";
-      const jabKepsek = kopConfig.jabatanKepsek || "Plt. Kepala SD Negeri Srengseng 01";
+      const jabKepsek = kopConfig.jabatanKepsek || "Kepala SD Negeri Srengseng 01";
       const modeHadir = document.getElementById("cetakModeHadir").value;
       const roleNorm = normalizeRole(currentUser.role);
       const labelGuru = roleNorm === "guru_mapel"
