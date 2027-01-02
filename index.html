@@ -3991,7 +3991,15 @@
           tbody.innerHTML = `<tr><td colspan="7" class="p-8 text-center text-red-600 text-xs">${escapeHtml(result.message)}</td></tr>`;
           return;
         }
-        akunList = result.data || [];
+        akunList = (result.data || []).sort((a, b) => {
+           const idA = String(a.id_akun || "").trim();
+           const idB = String(b.id_akun || "").trim();
+           if (!idA && idB) return 1;
+           if (idA && !idB) return -1;
+           const cmp = idA.localeCompare(idB, "id", { numeric: true, sensitivity: "base" });
+           if (cmp !== 0) return cmp;
+           return String(a.nama_ptk || "").localeCompare(String(b.nama_ptk || ""), "id", { sensitivity: "base" });
+         });
         dropdownGuruList = result.guru_list || [];
         dropdownTendikList = result.tendik_list || [];
         if (Array.isArray(result.all_kelas)) syncAllKelasDropdowns(result.all_kelas);
