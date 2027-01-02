@@ -962,7 +962,7 @@
           </div>
 
           <!-- Pengaturan Kop Surat & Tanda Tangan (Tersimpan Otomatis di Browser) -->
-          <details class="bg-white rounded-2xl border border-slate-200 shadow-sm no-print">
+          <details id="kopSettingPanel" class="hidden bg-white rounded-2xl border border-slate-200 shadow-sm no-print">
             <summary class="px-4 py-3 text-sm font-semibold text-slate-700 cursor-pointer hover:bg-slate-50 rounded-2xl flex items-center justify-between gap-2 select-none">
               <span class="flex items-center gap-2">
                 <svg class="w-4 h-4 text-teal-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -1162,8 +1162,7 @@
                     <thead class="bg-slate-50 border-b border-slate-200 text-slate-600 text-xs uppercase tracking-wider">
                       <tr>
                         <th class="p-2.5 w-9 text-center">No</th>
-                        <th class="p-2.5">Nama Peserta Didik</th>
-                        <th class="p-2.5 text-center w-20">Status</th>
+                        <th class="p-2.5">Nama Peserta Didik</th>                        
                         <th class="p-2.5">Penerima &amp; Hubungan</th>
                         <th class="p-2.5 text-center w-24">Tgl Ambil</th>
                         <th class="p-2.5 text-center w-28">Tanda Tangan</th>
@@ -3361,7 +3360,25 @@
         </div>
       `;
     }
+// ================= TANDA TERIMA RAPOR =================
+    function updateKopSettingVisibility_() {
+      const panel = document.getElementById("kopSettingPanel");
+      if (!panel) return;
+      const roleRaw = String((currentUser && currentUser.role) || "").trim().toLowerCase();
+      const isOnlyAdmin = (roleRaw === "admin");
+      panel.classList.toggle("hidden", !isOnlyAdmin);
+      if (!isOnlyAdmin && panel.tagName === "DETAILS") {
+        panel.open = false;
+      }
+    }
 
+    async function loadRapor() {
+      updateKopSettingVisibility_();
+      if (isAdminOrKepsek(currentUser)) {
+        await loadRaporDaftarIsiKelas();
+        return;
+      }
+    
     // ================= TANDA TERIMA RAPOR =================
     async function loadRapor() {
       if (isAdminOrKepsek(currentUser)) {
@@ -3377,7 +3394,7 @@
       document.getElementById("raporContainer").classList.remove("hidden");
       renderAllKopSlots();
       updateRaporPrintHeaderFooter();
-      tbody.innerHTML = `<tr><td colspan="7" class="p-8 text-center text-slate-400">Memuat daftar tanda terima rapor...</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="6" class="p-8 text-center text-slate-400">Memuat daftar tanda terima rapor...</td></tr>`;
 
       try {
         const res = await fetch(GAS_URL, {
@@ -3386,14 +3403,14 @@
         });
         const result = await res.json();
         if (result.status !== "success") {
-          tbody.innerHTML = `<tr><td colspan="7" class="p-8 text-center text-red-600 text-xs">${escapeHtml(result.message || "Gagal memuat data.")}</td></tr>`;
+          tbody.innerHTML = `<tr><td colspan="6" class="p-8 text-center text-red-600 text-xs">${escapeHtml(result.message || "Gagal memuat data.")}</td></tr>`;
           return;
         }
         currentRapor = result.data || [];
         updateRaporSummary();
         renderRaporTable();
       } catch (_) {
-        tbody.innerHTML = `<tr><td colspan="7" class="p-8 text-center text-red-500">Gagal terhubung ke server GAS.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="6" class="p-8 text-center text-red-500">Gagal terhubung ke server GAS.</td></tr>`;
       }
     }
 
@@ -3566,7 +3583,7 @@
         : currentRapor.filter(r => r.status_ambil === filterStatus);
 
       if (currentRaporFiltered.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="7" class="p-8 text-center text-slate-400">Tidak ada data siswa untuk filter ini.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="6" class="p-8 text-center text-slate-400">Tidak ada data siswa untuk filter ini.</td></tr>`;
         return;
       }
 
