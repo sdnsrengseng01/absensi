@@ -296,6 +296,93 @@
         print-color-adjust: exact !important;
       }
     }
+    /* ================= CETAK / PDF BIODATA SISWA ================= */
+    #biodataPrintArea { display: none; }
+    @media print {
+      body.printing-biodata > :not(#biodataPrintArea) {
+        display: none !important;
+      }
+      body.printing-biodata #biodataPrintArea {
+        display: block !important;
+        width: 100% !important;
+        color: #0f172a !important;
+        font-family: Arial, Helvetica, sans-serif !important;
+        background: #ffffff !important;
+      }
+      .bio-print-card {
+        border: 1px solid #475569;
+        border-radius: 4px;
+        padding: 12px 14px;
+        margin-bottom: 12px;
+        page-break-inside: avoid;
+        break-inside: avoid;
+      }
+      .bio-print-break {
+        page-break-after: always;
+        break-after: page;
+      }
+      .bio-print-sec-title {
+        background: #f1f5f9 !important;
+        color: #0f172a !important;
+        font-weight: 700;
+        font-size: 10px;
+        text-transform: uppercase;
+        letter-spacing: 0.4px;
+        padding: 3px 7px;
+        border: 1px solid #94a3b8;
+        margin-top: 7px;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      .bio-kv-table, .bio-list-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 10px;
+      }
+      .bio-kv-table td {
+        border: 1px solid #cbd5e1;
+        padding: 2.5px 6px;
+        vertical-align: top;
+      }
+      .bio-kv-table td.bio-kv-label {
+        width: 30%;
+        background: #f8fafc !important;
+        font-weight: 600;
+        color: #334155;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      .bio-list-table th, .bio-list-table td {
+        border: 1px solid #64748b;
+        padding: 3px 4px;
+        font-size: 8.5px;
+        vertical-align: top;
+      }
+      .bio-list-table th {
+        background: #e2e8f0 !important;
+        font-weight: 700;
+        text-align: center;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      .bio-list-table thead { display: table-header-group; }
+      .bio-list-table tr { page-break-inside: avoid; break-inside: avoid; }
+      .bio-kop-wrap {
+        border-bottom: 2.5px double #0f172a;
+        padding-bottom: 6px;
+        margin-bottom: 8px;
+      }
+      .bio-ttd-row {
+        display: flex;
+        justify-content: space-between;
+        margin-top: 16px;
+        padding: 0 24px;
+        font-size: 10px;
+        text-align: center;
+        page-break-inside: avoid;
+        break-inside: avoid;
+      }
+    }
   </style>
   <!-- Aturan @page dinamis: otomatis berganti F4 Portrait vs F4 Landscape sesuai menu -->
   <style id="dynamicPageStyle">
@@ -394,6 +481,11 @@
             <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
           </svg>
           <span>Tanda Terima Rapor</span>
+        </button>
+
+        <button id="navBiodata" data-tab="biodata" onclick="switchTab('biodata')" class="nav-btn nav-item-inactive w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition">
+          <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 9h3.75M15 12h3.75M15 15h3.75M4.5 19.5h15a2.25 2.25 0 002.25-2.25V6.75A2.25 2.25 0 0019.5 4.5h-15A2.25 2.25 0 002.25 6.75v10.5A2.25 2.25 0 004.5 19.5zm6-10.125a1.875 1.875 0 11-3.75 0 1.875 1.875 0 013.75 0zm1.294 6.336a6.721 6.721 0 01-3.17.789 6.721 6.721 0 01-3.168-.789 3.376 3.376 0 016.338 0z"/></svg>
+          <span>Biodata Siswa</span>
         </button>
 
         <button data-tab="master" id="navMaster" onclick="switchTab('master')" class="nav-btn w-full flex items-center gap-3.5 px-4 py-3 rounded-2xl text-sm transition text-left hidden">
@@ -1338,6 +1430,65 @@
             </div>
           </div>
         </section>
+        <!-- ================= VIEW: BIODATA SISWA ================= -->
+        <section id="view-biodata" class="hidden space-y-4">
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 md:p-5 space-y-3 no-print">
+            <div class="flex flex-wrap items-end justify-between gap-3">
+              <div class="flex flex-wrap items-end gap-3">
+                <div>
+                  <label class="block text-xs font-semibold text-slate-600 mb-1">Kelas</label>
+                  <select id="bioKelasFilter" onchange="renderBiodataTable()" class="border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white min-w-[160px] focus:outline-none focus:border-emerald-700">
+                    <option value="ALL">Semua Kelas</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-600 mb-1">Cari Siswa</label>
+                  <input type="text" id="bioSearchInput" oninput="renderBiodataTable()" placeholder="Nama / NIS / NISN / Alamat..." class="border border-slate-300 rounded-xl px-3 py-2 text-sm w-60 focus:outline-none focus:border-emerald-700">
+                </div>
+                <button type="button" onclick="loadBiodataSiswa(true)" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold transition">
+                  Muat Ulang
+                </button>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-2">
+                <span id="bioSelectedBadge" class="hidden px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-semibold">0 dipilih</span>
+                <button type="button" id="btnBioOpenPrint" onclick="openBiodataPrintModal('auto')" class="bg-sidebar hover:bg-[#1d5c44] text-white text-sm font-semibold px-4 py-2 rounded-xl shadow-sm transition flex items-center gap-2">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6.72 13.829c-.24.03-.48.062-.72.096m.72-.096a42.415 42.415 0 0110.56 0m-10.56 0L6.34 18m10.94-4.171c.24.03.48.062.72.096m-.72-.096L17.66 18m0 0l.229 2.523a1.125 1.125 0 01-1.12 1.227H7.231c-.662 0-1.18-.568-1.12-1.227L6.34 18m11.318 0h1.091A2.25 2.25 0 0021 15.75V9.456c0-1.081-.768-2.015-1.837-2.175a48.055 48.055 0 00-1.913-.247M6.34 18H5.25A2.25 2.25 0 013 15.75V9.456c0-1.081.768-2.015 1.837-2.175a48.041 48.041 0 011.913-.247m10.5 0a48.536 48.536 0 00-10.5 0m10.5 0V3.375c0-.621-.504-1.125-1.125-1.125h-8.25c-.621 0-1.125.504-1.125 1.125v3.659M18 10.5h.008v.008H18V10.5z"/></svg>
+                  <span>Cetak / Unduh PDF</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 pt-1 border-t border-slate-100">
+              <span id="bioMetaText">Memuat data biodata...</span>
+              <span id="bioCountText">0 siswa</span>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden no-print">
+            <div class="overflow-x-auto">
+              <table class="w-full text-sm text-left">
+                <thead class="bg-slate-50 border-b border-slate-200 text-slate-600 text-xs uppercase tracking-wider">
+                  <tr>
+                    <th class="p-3 w-10 text-center">
+                      <input type="checkbox" id="bioCheckAll" onchange="toggleBioCheckAll(this.checked)" class="rounded border-slate-300 text-emerald-700 focus:ring-emerald-600">
+                    </th>
+                    <th class="p-3 w-12 text-center">No</th>
+                    <th class="p-3 w-36">NIPD / NISN</th>
+                    <th class="p-3">Nama Siswa</th>
+                    <th class="p-3 w-14 text-center">L/P</th>
+                    <th class="p-3 w-28 text-center">Kelas</th>
+                    <th class="p-3 w-32 text-center">Kelengkapan</th>
+                    <th class="p-3 w-32 text-center">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="bioTableBody" class="divide-y divide-slate-100">
+                  <tr><td colspan="8" class="p-8 text-center text-slate-400">Memuat biodata siswa...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
       </main>
     </div>
   </div>
@@ -1496,6 +1647,90 @@
       </form>
     </div>
   </div>
+  <!-- ================= MODAL PILIH BAGIAN CETAK / UNDUH PDF BIODATA ================= -->
+  <div id="biodataPrintModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/50 no-print">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-xl max-h-[92vh] flex flex-col overflow-hidden">
+      <div class="bg-sidebar px-5 py-4 text-white flex justify-between items-center shrink-0">
+        <div>
+          <h3 class="font-bold text-base">Pilih Bagian Cetak / Unduh PDF</h3>
+          <p id="bioPrintTargetLabel" class="text-xs text-emerald-100 mt-0.5">Menyiapkan pilihan...</p>
+        </div>
+        <button type="button" onclick="closeBiodataPrintModal()" class="text-white/80 hover:text-white p-1" aria-label="Tutup">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="p-5 overflow-y-auto space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Data Siswa yang Dicetak</label>
+            <select id="bioPrintTargetMode" onchange="updateBioPrintTargetInfo()" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white focus:outline-none focus:border-emerald-700">
+              <option value="filtered">Semua siswa pada tampilan tabel</option>
+              <option value="selected">Hanya siswa yang dicentang</option>
+              <option value="single">1 siswa terpilih</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Format Tata Letak</label>
+            <select id="bioPrintLayout" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white focus:outline-none focus:border-emerald-700">
+              <option value="card1">Kartu Biodata (1 siswa / halaman)</option>
+              <option value="card2">Kartu Ringkas (2 siswa / halaman)</option>
+              <option value="table">Tabel Daftar Biodata (Rekap)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Ukuran &amp; Orientasi Kertas</label>
+            <select id="bioPrintPaper" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white focus:outline-none focus:border-emerald-700">
+              <option value="f4-portrait">F4 Portrait (215 × 330 mm)</option>
+              <option value="f4-landscape">F4 Landscape (330 × 215 mm)</option>
+              <option value="a4-portrait">A4 Portrait (210 × 297 mm)</option>
+              <option value="a4-landscape">A4 Landscape (297 × 210 mm)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Tanggal Cetak / Surat</label>
+            <input type="text" id="bioOptTglSurat" placeholder="Contoh: 2 Januari 2027" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-emerald-700">
+          </div>
+        </div>
+
+        <div class="space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <label class="text-xs font-bold uppercase tracking-wide text-slate-600">Bagian yang Ditampilkan</label>
+            <div class="flex gap-1.5">
+              <button type="button" onclick="setBioSectionPreset('all')" class="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-[11px] font-semibold">Pilih Semua</button>
+              <button type="button" onclick="setBioSectionPreset('core')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-semibold">Hanya Inti</button>
+            </div>
+          </div>
+          <div id="bioSecChecksWrap" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+        </div>
+
+        <div class="pt-2 border-t border-slate-100 space-y-2">
+          <label class="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
+            <input type="checkbox" id="bioOptHideEmpty" checked class="rounded border-slate-300 text-emerald-700 focus:ring-emerald-600">
+            <span>Sembunyikan baris/kolom yang kosong agar hasil PDF lebih ringkas</span>
+          </label>
+          <p class="text-[11px] text-slate-500 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
+            Tip: Untuk menyimpan sebagai file <strong>PDF</strong>, klik <strong>Cetak / Unduh PDF</strong> lalu pada jendela cetak pilih <em>Destination → Save as PDF</em>.
+          </p>
+        </div>
+      </div>
+
+      <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-200 flex flex-wrap justify-between items-center gap-2 shrink-0">
+        <button type="button" onclick="exportBiodataCsv()" class="px-4 py-2 rounded-xl border border-emerald-700 text-emerald-800 hover:bg-emerald-50 text-xs font-semibold transition">
+          Unduh CSV (Excel)
+        </button>
+        <div class="flex gap-2">
+          <button type="button" onclick="closeBiodataPrintModal()" class="px-4 py-2 rounded-xl border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 text-sm font-semibold">Batal</button>
+          <button type="button" onclick="executeBiodataPrint()" class="px-5 py-2 rounded-xl bg-sidebar hover:bg-[#1d5c44] text-white text-sm font-semibold shadow-sm transition">
+            Cetak / Unduh PDF
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- AREA CETAK TERISOLASI KHUSUS BIODATA SISWA (DIRECT CHILD OF BODY AGAR PREVIEW CEPAT) -->
+  <div id="biodataPrintArea" class="hidden"></div>
 
   <script>
     // ========================================================
@@ -1541,7 +1776,8 @@
       rekap: { title: "Rekap Bulanan", sub: "Ringkasan jumlah Hadir, Sakit, Izin, Alpa, dan persentase kehadiran per bulan." },
       cetak: { title: "Cetak Daftar Hadir", sub: "Format blangko resmi bulanan (tanggal 01–31) siap cetak F4 Landscape (330 × 215 mm)." },
       rapor: { title: "Tanda Terima Rapor", sub: "Format cetak F4 Portrait (215 × 330 mm) 1 lembar lengkap dengan kop surat resmi." },
-      master: { title: "Data Master & PTK", sub: "Data siswa, guru, dan tendik langsung terhubung dari spreadsheet sekolah." }
+      master: { title: "Data Master & PTK", sub: "Data siswa, guru, dan tendik langsung terhubung dari spreadsheet sekolah." },
+      biodata: { title: "Biodata Siswa", sub: "Lihat, filter, dan cetak/unduh PDF biodata siswa sesuai bagian yang dipilih." },
     };
 
     const BULAN_INDO = ["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"];
@@ -2078,6 +2314,7 @@
         closeRaporModal();
         closeAkunModal();
         closeResetAbsensiModal();
+        closeBiodataPrintModal();
       }
     });
 
@@ -2259,6 +2496,7 @@
       else if (tab === "rekap") loadRekap();
       else if (tab === "cetak") loadCetak();
       else if (tab === "rapor") loadRapor();
+      else if (tab === "biodata") loadBiodataSiswa();
       else if (tab === "master") switchMasterSubTab(masterSubTab);
     }
 
@@ -4390,6 +4628,505 @@
       triggerDownloadCsv("Daftar_Hari_Libur_Nasional.csv", csv);
     }
 
+    // ================= BIODATA SISWA (ALL ROLES) =================
+    let bioAllData = [];
+    let bioFilteredData = [];
+    let bioColumns = [];
+    let bioSections = [];
+    let bioSelectedUids = new Set();
+    let bioSingleItem = null;
+    let bioPrevPageCss = "";
+
+    const BIO_SECTION_META = [
+      { id: "kop", title: "Kop Surat Sekolah", isFixed: true, defaultOn: true },
+      { id: "identitas", title: "Identitas Utama", isFixed: false, defaultOn: true },
+      { id: "kelahiran", title: "Kelahiran & Kependudukan", isFixed: false, defaultOn: true },
+      { id: "alamat", title: "Alamat & Kontak", isFixed: false, defaultOn: true },
+      { id: "ayah", title: "Data Ayah", isFixed: false, defaultOn: true },
+      { id: "ibu", title: "Data Ibu", isFixed: false, defaultOn: true },
+      { id: "wali", title: "Data Wali", isFixed: false, defaultOn: true },
+      { id: "lainnya", title: "Data Tambahan Lainnya", isFixed: false, defaultOn: false },
+      { id: "ttd", title: "Tanda Tangan Kepsek / Guru", isFixed: true, defaultOn: true }
+    ];
+
+    window.addEventListener("afterprint", () => {
+      if (document.body.classList.contains("printing-biodata")) {
+        document.body.classList.remove("printing-biodata");
+        const styleEl = document.getElementById("dynamicPageStyle");
+        if (styleEl && bioPrevPageCss) {
+          styleEl.textContent = bioPrevPageCss;
+          bioPrevPageCss = "";
+        }
+      }
+    });
+
+    async function loadBiodataSiswa(forceRefresh = false) {
+      const tbody = document.getElementById("bioTableBody");
+      if (!tbody || !currentUser) return;
+
+      if (!forceRefresh && bioAllData.length > 0) {
+        renderBiodataTable();
+        return;
+      }
+
+      document.getElementById("bioMetaText").innerText = "Memuat data biodata dari tab data_siswa...";
+      tbody.innerHTML = `<tr><td colspan="8" class="p-8 text-center text-slate-400">Memuat biodata siswa...</td></tr>`;
+
+      try {
+        const res = await fetch(GAS_URL, {
+          method: "POST",
+          body: JSON.stringify({
+            action: "getBiodataSiswa",
+            actor_id: currentUser.id_guru,
+            kelas: "ALL"
+          })
+        });
+        const json = await res.json();
+        if (json.status !== "success") {
+          document.getElementById("bioMetaText").innerText = "Gagal memuat data.";
+          tbody.innerHTML = `<tr><td colspan="8" class="p-8 text-center text-red-600 text-xs">${escapeHtml(json.message || "Terjadi kesalahan.")}</td></tr>`;
+          return;
+        }
+
+        bioAllData = Array.isArray(json.data) ? json.data : [];
+        bioColumns = Array.isArray(json.columns) ? json.columns : [];
+        bioSections = Array.isArray(json.sections) ? json.sections : [];
+        bioSelectedUids.clear();
+
+        populateBioKelasFilter(Array.isArray(json.all_kelas) ? json.all_kelas : [], !!json.allowed_all);
+
+        const scopeInfo = json.allowed_all ? "Seluruh Kelas" : "Kelas Ampuan";
+        document.getElementById("bioMetaText").innerText =
+          `Akses: ${scopeInfo} • ${bioColumns.length} kolom biodata terbaca otomatis dari data_siswa.`;
+        renderBiodataTable();
+      } catch (_) {
+        document.getElementById("bioMetaText").innerText = "Gagal terhubung ke server GAS.";
+        tbody.innerHTML = `<tr><td colspan="8" class="p-8 text-center text-red-500">Gagal memuat biodata. Pastikan Code.gs sudah diperbarui &amp; di-deploy versi baru.</td></tr>`;
+      }
+    }
+
+    function populateBioKelasFilter(kelasList, allowedAll) {
+      const sel = document.getElementById("bioKelasFilter");
+      if (!sel) return;
+      const prev = sel.value;
+      let html = "";
+      if (allowedAll || kelasList.length > 1) {
+        html += `<option value="ALL">${allowedAll ? "Semua Kelas" : "Semua Kelas Ampuan"}</option>`;
+      }
+      html += kelasList.map(k => `<option value="${escapeHtml(k)}">${escapeHtml(formatKelasLabel(k))}</option>`).join("");
+      sel.innerHTML = html || `<option value="ALL">-</option>`;
+
+      if (prev && (prev === "ALL" && (allowedAll || kelasList.length > 1) || kelasList.includes(prev))) {
+        sel.value = prev;
+      } else if (kelasList.length === 1 && !allowedAll) {
+        sel.value = kelasList[0];
+      }
+    }
+
+    function renderBiodataTable() {
+      const tbody = document.getElementById("bioTableBody");
+      if (!tbody) return;
+      const fk = document.getElementById("bioKelasFilter").value || "ALL";
+      const q = document.getElementById("bioSearchInput").value.trim().toLowerCase();
+
+      bioFilteredData = bioAllData.filter(item => {
+        if (fk !== "ALL" && item.kelas !== fk) return false;
+        if (q) {
+          const allVals = Object.values(item.fields || {}).join(" ").toLowerCase();
+          if (!`${item.nama} ${item.nis} ${item.nipd} ${item.nisn} ${item.kelas} ${allVals}`.toLowerCase().includes(q)) {
+            return false;
+          }
+        }
+        return true;
+      });
+
+      const jmlL = bioFilteredData.filter(s => s.lp === "L").length;
+      const jmlP = bioFilteredData.filter(s => s.lp === "P").length;
+      document.getElementById("bioCountText").innerText =
+        `Menampilkan ${bioFilteredData.length} dari ${bioAllData.length} siswa (L: ${jmlL}, P: ${jmlP})`;
+
+      if (bioFilteredData.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="8" class="p-8 text-center text-slate-400">Tidak ada data siswa yang cocok dengan filter.</td></tr>`;
+        updateBioSelectedBadge();
+        return;
+      }
+
+      const totalCols = Math.max(1, bioColumns.length);
+      tbody.innerHTML = bioFilteredData.map((s, idx) => {
+        const filled = bioColumns.reduce((acc, c) => acc + (s.fields && s.fields[c.key] ? 1 : 0), 0);
+        const pct = Math.round((filled / totalCols) * 100);
+        const checked = bioSelectedUids.has(s.uid) ? "checked" : "";
+        const barCls = pct >= 80 ? "bg-emerald-600" : (pct >= 50 ? "bg-amber-500" : "bg-red-500");
+
+        return `
+          <tr class="hover:bg-slate-50/80">
+            <td class="p-3 text-center">
+              <input type="checkbox" ${checked} onchange="toggleBioRowCheck(${idx}, this.checked)" class="rounded border-slate-300 text-emerald-700 focus:ring-emerald-600">
+            </td>
+            <td class="p-3 text-center text-xs text-slate-500">${idx + 1}</td>
+            <td class="p-3 text-xs">
+              <div class="font-semibold text-slate-800">${escapeHtml(s.nipd)}</div>
+              <div class="text-slate-400">${escapeHtml(s.nisn)}</div>
+            </td>
+            <td class="p-3 font-medium text-slate-800">${escapeHtml(s.nama)}</td>
+            <td class="p-3 text-center text-xs">${escapeHtml(s.lp)}</td>
+            <td class="p-3 text-center text-xs font-semibold text-teal-800">${escapeHtml(formatKelasLabel(s.kelas))}</td>
+            <td class="p-3 text-center">
+              <div class="text-[11px] font-semibold text-slate-700">${pct}% (${filled}/${totalCols})</div>
+              <div class="w-full h-1.5 bg-slate-200 rounded-full overflow-hidden mt-1">
+                <div class="h-full ${barCls}" style="width:${pct}%"></div>
+              </div>
+            </td>
+            <td class="p-3 text-center">
+              <button type="button" onclick="openBiodataPrintModal('single', ${idx})" class="px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-semibold transition">
+                Detail / PDF
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join("");
+
+      updateBioSelectedBadge();
+    }
+
+    function toggleBioRowCheck(idx, isChecked) {
+      const item = bioFilteredData[idx];
+      if (!item) return;
+      if (isChecked) bioSelectedUids.add(item.uid);
+      else bioSelectedUids.delete(item.uid);
+      updateBioSelectedBadge();
+    }
+
+    function toggleBioCheckAll(isChecked) {
+      bioFilteredData.forEach(item => {
+        if (isChecked) bioSelectedUids.add(item.uid);
+        else bioSelectedUids.delete(item.uid);
+      });
+      renderBiodataTable();
+    }
+
+    function updateBioSelectedBadge() {
+      const badge = document.getElementById("bioSelectedBadge");
+      const checkAll = document.getElementById("bioCheckAll");
+      const count = bioSelectedUids.size;
+      if (badge) {
+        badge.classList.toggle("hidden", count === 0);
+        badge.innerText = `${count} dipilih`;
+      }
+      if (checkAll && bioFilteredData.length > 0) {
+        const allChecked = bioFilteredData.every(item => bioSelectedUids.has(item.uid));
+        checkAll.checked = allChecked;
+      } else if (checkAll) {
+        checkAll.checked = false;
+      }
+    }
+
+    function getBioSectionCount(secId) {
+      const found = bioSections.find(s => s.id === secId);
+      return found ? Number(found.count || 0) : 0;
+    }
+
+    function buildBioSectionChecks() {
+      const wrap = document.getElementById("bioSecChecksWrap");
+      if (!wrap) return;
+      wrap.innerHTML = BIO_SECTION_META.map(sec => {
+        const count = sec.isFixed ? -1 : getBioSectionCount(sec.id);
+        const disabled = !sec.isFixed && count === 0;
+        const checked = !disabled && sec.defaultOn ? "checked" : "";
+        const hint = sec.isFixed ? "Header / Penutup" : `${count} kolom`;
+        return `
+          <label class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl border ${disabled ? "bg-slate-50 border-slate-200 opacity-50 cursor-not-allowed" : "bg-white border-slate-200 hover:border-emerald-400 cursor-pointer"}">
+            <span class="flex items-center gap-2 text-xs font-semibold text-slate-700">
+              <input type="checkbox" data-bio-sec="${sec.id}" ${checked} ${disabled ? "disabled" : ""} class="rounded border-slate-300 text-emerald-700 focus:ring-emerald-600">
+              <span>${escapeHtml(sec.title)}</span>
+            </span>
+            <span class="text-[11px] text-slate-400">${escapeHtml(hint)}</span>
+          </label>
+        `;
+      }).join("");
+    }
+
+    function setBioSectionPreset(mode) {
+      document.querySelectorAll('#bioSecChecksWrap input[data-bio-sec]').forEach(cb => {
+        if (cb.disabled) return;
+        const id = cb.getAttribute("data-bio-sec");
+        if (mode === "all") cb.checked = true;
+        else if (mode === "core") cb.checked = ["kop", "identitas", "kelahiran", "alamat", "ttd"].includes(id);
+      });
+    }
+
+    function openBiodataPrintModal(mode, singleIdx = -1) {
+      if (bioFilteredData.length === 0) {
+        alert("Tidak ada data biodata siswa untuk dicetak/diunduh.");
+        return;
+      }
+
+      buildBioSectionChecks();
+      const targetSel = document.getElementById("bioPrintTargetMode");
+      const layoutSel = document.getElementById("bioPrintLayout");
+      const paperSel = document.getElementById("bioPrintPaper");
+      const tglInput = document.getElementById("bioOptTglSurat");
+      const existingTgl = document.getElementById("cetakTglSurat") ? document.getElementById("cetakTglSurat").value : "";
+      if (tglInput && !tglInput.value) tglInput.value = existingTgl || formatTanggalIndoShort(defaultTgl);
+
+      const singleOpt = targetSel.querySelector('option[value="single"]');
+      if (mode === "single" && bioFilteredData[singleIdx]) {
+        bioSingleItem = bioFilteredData[singleIdx];
+        if (singleOpt) singleOpt.disabled = false;
+        targetSel.value = "single";
+        layoutSel.value = "card1";
+        paperSel.value = "f4-portrait";
+      } else {
+        bioSingleItem = null;
+        if (singleOpt) singleOpt.disabled = true;
+        if (bioSelectedUids.size > 0) {
+          targetSel.value = "selected";
+          layoutSel.value = bioSelectedUids.size === 1 ? "card1" : "card2";
+          paperSel.value = "f4-portrait";
+        } else {
+          targetSel.value = "filtered";
+          layoutSel.value = bioFilteredData.length > 6 ? "table" : "card2";
+          paperSel.value = bioFilteredData.length > 6 ? "f4-landscape" : "f4-portrait";
+        }
+      }
+
+      updateBioPrintTargetInfo();
+      const modal = document.getElementById("biodataPrintModal");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    }
+
+    function closeBiodataPrintModal() {
+      const modal = document.getElementById("biodataPrintModal");
+      if (!modal) return;
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    }
+
+    function getBioTargetStudents() {
+      const mode = document.getElementById("bioPrintTargetMode").value;
+      if (mode === "single" && bioSingleItem) return [bioSingleItem];
+      if (mode === "selected") {
+        const picked = bioAllData.filter(item => bioSelectedUids.has(item.uid));
+        return picked;
+      }
+      return bioFilteredData.slice();
+    }
+
+    function getBioCheckedSections() {
+      const selected = new Set();
+      document.querySelectorAll('#bioSecChecksWrap input[data-bio-sec]').forEach(cb => {
+        if (cb.checked && !cb.disabled) selected.add(cb.getAttribute("data-bio-sec"));
+      });
+      return selected;
+    }
+
+    function updateBioPrintTargetInfo() {
+      const targetSel = document.getElementById("bioPrintTargetMode");
+      const optSelected = targetSel.querySelector('option[value="selected"]');
+      const optFiltered = targetSel.querySelector('option[value="filtered"]');
+      const optSingle = targetSel.querySelector('option[value="single"]');
+
+      if (optFiltered) optFiltered.textContent = `Semua siswa pada tampilan tabel (${bioFilteredData.length} siswa)`;
+      if (optSelected) optSelected.textContent = `Hanya siswa yang dicentang (${bioSelectedUids.size} siswa)`;
+      if (optSingle) optSingle.textContent = bioSingleItem ? `1 siswa: ${bioSingleItem.nama}` : "1 siswa terpilih";
+
+      const list = getBioTargetStudents();
+      document.getElementById("bioPrintTargetLabel").innerText =
+        list.length > 0 ? `Target: ${list.length} siswa siap dicetak / diunduh PDF.` : "Belum ada siswa dipilih.";
+    }
+
+    function buildBiodataKopHtml() {
+      const logoImg = document.querySelector("#loginSection img");
+      const logoSrc = logoImg && isSafeImageSrc(logoImg.src) ? logoImg.src : "";
+      const alamatKop = (typeof kopConfig !== "undefined" && kopConfig && kopConfig.alamat) ? kopConfig.alamat : "";
+      return `
+        <div class="bio-kop-wrap" style="display:flex;align-items:center;justify-content:center;gap:12px;text-align:center;">
+          ${logoSrc ? `<img src="${escapeHtml(logoSrc)}" alt="Logo" style="width:46px;height:46px;object-fit:contain;">` : ""}
+          <div style="line-height:1.25;">
+            <div style="font-size:13px;font-weight:700;text-transform:uppercase;">SD NEGERI SRENGSENG 01</div>
+            ${alamatKop ? `<div style="font-size:9px;color:#334155;">${escapeHtml(alamatKop)}</div>` : ""}
+            <div style="font-size:10px;font-weight:600;margin-top:2px;">BIODATA PESERTA DIDIK</div>
+          </div>
+        </div>
+      `;
+    }
+
+    function buildBiodataTtdHtml(kelasLabel, tglText) {
+      const kepsek = document.getElementById("cetakKepsek") ? document.getElementById("cetakKepsek").value : "";
+      const nipKepsek = document.getElementById("cetakNipKepsek") ? document.getElementById("cetakNipKepsek").value : "";
+      const nipGuru = document.getElementById("cetakNipGuru") ? document.getElementById("cetakNipGuru").value : (currentUser ? currentUser.nip : "");
+      const jabKepsek = (typeof kopConfig !== "undefined" && kopConfig && kopConfig.jabatanKepsek) ? kopConfig.jabatanKepsek : "Plt. Kepala SD Negeri Srengseng 01";
+      const labelPetugas = isAdminOrKepsek(currentUser) || isTendikRole(currentUser)
+        ? `Petugas / Admin (${kelasLabel})`
+        : `Guru ${kelasLabel}`;
+      return `
+        <div class="bio-ttd-row">
+          <div>
+            <div>Mengetahui,</div>
+            <div>${escapeHtml(jabKepsek)}</div>
+            <div style="height:46px;"></div>
+            <div style="font-weight:700;text-decoration:underline;">${escapeHtml(kepsek || "............................")}</div>
+            <div>${nipKepsek ? "NIP. " + escapeHtml(nipKepsek) : ""}</div>
+          </div>
+          <div>
+            <div>Jakarta, ${escapeHtml(tglText || "........................")}</div>
+            <div>${escapeHtml(labelPetugas)}</div>
+            <div style="height:46px;"></div>
+            <div style="font-weight:700;text-decoration:underline;">${escapeHtml(currentUser ? currentUser.nama : "............................")}</div>
+            <div>${nipGuru ? "NIP. " + escapeHtml(nipGuru) : ""}</div>
+          </div>
+        </div>
+      `;
+    }
+
+    function executeBiodataPrint() {
+      const students = getBioTargetStudents();
+      if (!students.length) {
+        alert("Tidak ada siswa yang dipilih untuk dicetak.");
+        return;
+      }
+
+      const secSet = getBioCheckedSections();
+      const dataSecOrder = ["identitas", "kelahiran", "alamat", "ayah", "ibu", "wali", "lainnya"].filter(id => secSet.has(id));
+      if (dataSecOrder.length === 0) {
+        alert("Centang minimal satu bagian data biodata untuk dicetak.");
+        return;
+      }
+
+      const layout = document.getElementById("bioPrintLayout").value;
+      const paper = document.getElementById("bioPrintPaper").value;
+      const hideEmpty = document.getElementById("bioOptHideEmpty").checked;
+      const tglSurat = document.getElementById("bioOptTglSurat").value.trim();
+      const showKop = secSet.has("kop");
+      const showTtd = secSet.has("ttd");
+
+      const paperMap = {
+        "f4-portrait": "215mm 330mm",
+        "f4-landscape": "330mm 215mm",
+        "a4-portrait": "210mm 297mm",
+        "a4-landscape": "297mm 210mm"
+      };
+      const pageSizeCss = paperMap[paper] || "215mm 330mm";
+      const area = document.getElementById("biodataPrintArea");
+      const kopHtml = showKop ? buildBiodataKopHtml() : "";
+
+      if (layout === "table") {
+        let activeCols = bioColumns.filter(c => dataSecOrder.includes(c.group));
+        if (hideEmpty) {
+          activeCols = activeCols.filter(c => students.some(s => s.fields && s.fields[c.key]));
+        }
+        if (activeCols.length === 0) {
+          alert("Semua kolom pada bagian yang dipilih kosong.");
+          return;
+        }
+        const uniqueKelas = Array.from(new Set(students.map(s => s.kelas)));
+        const kelasTitle = uniqueKelas.length === 1 ? formatKelasLabel(uniqueKelas[0]) : "Semua Kelas Terpilih";
+
+        area.innerHTML = `
+          ${kopHtml}
+          <div style="text-align:center;font-weight:700;font-size:11px;margin-bottom:6px;">
+            DAFTAR BIODATA SISWA — ${escapeHtml(kelasTitle.toUpperCase())} (${students.length} Siswa)
+          </div>
+          <table class="bio-list-table">
+            <thead>
+              <tr>
+                <th style="width:24px;">No</th>
+                ${activeCols.map(c => `<th>${escapeHtml(c.label)}</th>`).join("")}
+              </tr>
+            </thead>
+            <tbody>
+              ${students.map((s, idx) => `
+                <tr>
+                  <td style="text-align:center;">${idx + 1}</td>
+                  ${activeCols.map(c => `<td>${escapeHtml((s.fields && s.fields[c.key]) || "-")}</td>`).join("")}
+                </tr>
+              `).join("")}
+            </tbody>
+          </table>
+          ${showTtd ? buildBiodataTtdHtml(kelasTitle, tglSurat) : ""}
+        `;
+      } else {
+        const perPage = layout === "card1" ? 1 : 2;
+        const secTitleMap = {};
+        BIO_SECTION_META.forEach(m => { secTitleMap[m.id] = m.title; });
+
+        area.innerHTML = students.map((s, idx) => {
+          const sectionsHtml = dataSecOrder.map(secId => {
+            let cols = bioColumns.filter(c => c.group === secId);
+            if (hideEmpty) cols = cols.filter(c => s.fields && s.fields[c.key]);
+            if (cols.length === 0) return "";
+            const rowsHtml = cols.map(c => `
+              <tr>
+                <td class="bio-kv-label">${escapeHtml(c.label)}</td>
+                <td>${escapeHtml((s.fields && s.fields[c.key]) || "-")}</td>
+              </tr>
+            `).join("");
+            return `
+              <div class="bio-print-sec-title">${escapeHtml(secTitleMap[secId] || secId)}</div>
+              <table class="bio-kv-table"><tbody>${rowsHtml}</tbody></table>
+            `;
+          }).join("");
+
+          const isLast = idx === students.length - 1;
+          const needBreak = !isLast && ((idx + 1) % perPage === 0);
+          const cardKop = (perPage === 1 || idx % perPage === 0) ? kopHtml : "";
+
+          return `
+            <div class="${needBreak ? "bio-print-break" : ""}">
+              ${cardKop}
+              <div class="bio-print-card">
+                <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:4px;">
+                  <div style="font-size:12px;font-weight:700;text-transform:uppercase;">${escapeHtml(s.nama)}</div>
+                  <div style="font-size:10px;font-weight:600;color:#334155;">${escapeHtml(formatKelasLabel(s.kelas))} • ${escapeHtml(s.lp)}</div>
+                </div>
+                ${sectionsHtml || `<div style="font-size:10px;color:#64748b;">Tidak ada isian pada bagian yang dipilih.</div>`}
+                ${showTtd && perPage === 1 ? buildBiodataTtdHtml(formatKelasLabel(s.kelas), tglSurat) : ""}
+              </div>
+              ${showTtd && perPage === 2 && (needBreak || isLast) ? buildBiodataTtdHtml(formatKelasLabel(s.kelas), tglSurat) : ""}
+            </div>
+          `;
+        }).join("");
+      }
+
+      const styleEl = document.getElementById("dynamicPageStyle");
+      if (styleEl) {
+        bioPrevPageCss = styleEl.textContent;
+        styleEl.textContent = `@media print { @page { size: ${pageSizeCss}; margin: 9mm; } }`;
+      }
+
+      closeBiodataPrintModal();
+      document.body.classList.add("printing-biodata");
+      requestAnimationFrame(() => {
+        setTimeout(() => window.print(), 160);
+      });
+    }
+
+    function exportBiodataCsv() {
+      const students = getBioTargetStudents();
+      if (!students.length) {
+        alert("Tidak ada siswa yang dipilih.");
+        return;
+      }
+      const secSet = getBioCheckedSections();
+      const dataSecOrder = ["identitas", "kelahiran", "alamat", "ayah", "ibu", "wali", "lainnya"].filter(id => secSet.has(id));
+      let activeCols = bioColumns.filter(c => dataSecOrder.includes(c.group));
+      if (document.getElementById("bioOptHideEmpty").checked) {
+        activeCols = activeCols.filter(c => students.some(s => s.fields && s.fields[c.key]));
+      }
+      if (!activeCols.length) {
+        alert("Centang minimal satu bagian data biodata.");
+        return;
+      }
+
+      let csv = `No,${activeCols.map(c => `"${csvEsc(c.label)}"`).join(",")}\n`;
+      students.forEach((s, i) => {
+        const vals = activeCols.map(c => `"${csvEsc((s.fields && s.fields[c.key]) || "")}"`).join(",");
+        csv += `${i + 1},${vals}\n`;
+      });
+      triggerDownloadCsv(`Biodata_Siswa_SDN_Srengseng_01.csv`, csv);
+    }
+
     // ================= LOGOUT =================
     function logout() {
       currentUser = null;
@@ -4451,6 +5188,15 @@
       closeRaporModal();
       closeAkunModal();
       closeResetAbsensiModal();
+      closeBiodataPrintModal();
+      bioAllData = [];
+      bioFilteredData = [];
+      bioColumns = [];
+      bioSections = [];
+      bioSelectedUids.clear();
+      bioSingleItem = null;
+      bioPrevPageCss = "";
+      document.body.classList.remove("printing-biodata");
       toggleSidebar(false);
     }
   </script>
