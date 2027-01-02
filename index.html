@@ -3373,13 +3373,6 @@
       }
     }
 
-    async function loadRapor() {
-      updateKopSettingVisibility_();
-      if (isAdminOrKepsek(currentUser)) {
-        await loadRaporDaftarIsiKelas();
-        return;
-      }
-    
     // ================= TANDA TERIMA RAPOR =================
     async function loadRapor() {
       updateKopSettingVisibility_();
