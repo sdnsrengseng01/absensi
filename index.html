@@ -5309,6 +5309,304 @@
       triggerDownloadCsv(`${baseName}.csv`, lines.join("\r\n"));
     }
 
+    // ================= UPLOAD MASSAL HARI LIBUR (EXCEL / CSV) =================
+    let liburImportItems = [];
+
+    function makeValidYmdLibur_(y, m, d) {
+      if (!y || !m || !d || y < 2000 || y > 2100 || m < 1 || m > 12 || d < 1 || d > 31) return "";
+      const dt = new Date(Date.UTC(y, m - 1, d));
+      if (dt.getUTCFullYear() !== y || dt.getUTCMonth() + 1 !== m || dt.getUTCDate() !== d) return "";
+      return `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+    }
+
+    function parseLiburDateCell_(val) {
+      if (val === null || val === undefined || val === "") return "";
+      if (typeof val === "number" && val > 20000 && val < 80000 && typeof XLSX !== "undefined" && XLSX.SSF) {
+        const p = XLSX.SSF.parse_date_code(val);
+        if (p) return makeValidYmdLibur_(p.y, p.m, p.d);
+      }
+      if (val instanceof Date && !isNaN(val.getTime())) {
+        return makeValidYmdLibur_(val.getFullYear(), val.getMonth() + 1, val.getDate());
+      }
+      const s = String(val).trim();
+      if (!s) return "";
+
+      let m = s.match(/^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})$/);
+      if (m) return makeValidYmdLibur_(parseInt(m[1], 10), parseInt(m[2], 10), parseInt(m[3], 10));
+
+      m = s.match(/^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{4})$/);
+      if (m) return makeValidYmdLibur_(parseInt(m[3], 10), parseInt(m[2], 10), parseInt(m[1], 10));
+
+      return "";
+    }
+
+    function expandLiburRange_(startYmd, endYmd) {
+      if (!endYmd || endYmd === startYmd) return [startYmd];
+      const [sy, sm, sd] = startYmd.split("-").map(Number);
+      const [ey, em, ed] = endYmd.split("-").map(Number);
+      const startMs = Date.UTC(sy, sm - 1, sd);
+      const endMs = Date.UTC(ey, em - 1, ed);
+      if (endMs < startMs) return null;
+      const diffDays = Math.round((endMs - startMs) / 86400000) + 1;
+      if (diffDays > 60) return "LIMIT";
+      const out = [];
+      for (let i = 0; i < diffDays; i++) {
+        const dt = new Date(startMs + i * 86400000);
+        out.push(makeValidYmdLibur_(dt.getUTCFullYear(), dt.getUTCMonth() + 1, dt.getUTCDate()));
+      }
+      return out;
+    }
+
+    function downloadLiburTemplateXlsx() {
+      if (typeof XLSX === "undefined") {
+        alert("Pustaka Excel (SheetJS) belum termuat. Pastikan koneksi internet aktif lalu muat ulang halaman.");
+        return;
+      }
+      const rows = [
+        ["Tanggal Mulai", "Tanggal Selesai (Opsional)", "Nama Hari Libur", "Jenis", "Keterangan"],
+        ["2027-01-01", "", "Tahun Baru Masehi", "Libur Nasional", "Contoh 1 hari (ganti/hapus jika perlu)"],
+        ["2027-05-10", "2027-05-12", "Contoh Libur Rentang", "Cuti Bersama", "Hapus atau ganti baris contoh ini"],
+        ["2027-08-17", "", "Hari Kemerdekaan RI", "Libur Nasional", ""]
+      ];
+      const ws = XLSX.utils.aoa_to_sheet(rows);
+
+      // Kunci kolom tanggal sebagai Teks (@) agar format tidak berubah di Excel
+      for (let r = 1; r < rows.length; r++) {
+        [0, 1].forEach(c => {
+          const addr = XLSX.utils.encode_cell({ r, c });
+          if (ws[addr]) {
+            ws[addr].t = "s";
+            ws[addr].z = "@";
+          }
+        });
+      }
+      ws["!cols"] = [
+        { wch: 16 },
+        { wch: 26 },
+        { wch: 28 },
+        { wch: 16 },
+        { wch: 38 }
+      ];
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "Template_Hari_Libur");
+      XLSX.writeFile(wb, "Template_Hari_Libur.xlsx");
+    }
+
+    function resetLiburImport() {
+      liburImportItems = [];
+      const inp = document.getElementById("liburUploadInput");
+      if (inp) inp.value = "";
+      const wrap = document.getElementById("liburImportPreviewWrap");
+      if (wrap) wrap.classList.add("hidden");
+      const tbody = document.getElementById("liburImportPreviewBody");
+      if (tbody) tbody.innerHTML = "";
+      const msg = document.getElementById("liburImportStatusMsg");
+      if (msg) msg.innerText = "";
+    }
+
+    function handleLiburFileChange(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+
+      if (typeof XLSX === "undefined") {
+        alert("Pustaka Excel (SheetJS) belum termuat. Muat ulang halaman dengan koneksi internet aktif.");
+        event.target.value = "";
+        return;
+      }
+
+      const isCsv = file.name.toLowerCase().endsWith(".csv");
+      const reader = new FileReader();
+
+      reader.onload = (e) => {
+        try {
+          let wb;
+          if (isCsv) {
+            const text = String(e.target.result || "").replace(/^\uFEFF/, "").replace(/^sep=[;,]\r?\n/i, "");
+            const firstLine = text.split(/\r?\n/)[0] || "";
+            const sep = (firstLine.split(";").length > firstLine.split(",").length) ? ";" : ",";
+            wb = XLSX.read(text, { type: "string", FS: sep, raw: true });
+          } else {
+            wb = XLSX.read(new Uint8Array(e.target.result), { type: "array", cellDates: false, raw: true });
+          }
+
+          const firstSheet = wb.SheetNames[0];
+          const ws = wb.Sheets[firstSheet];
+          const aoa = XLSX.utils.sheet_to_json(ws, { header: 1, defval: "", raw: true });
+
+          if (!aoa.length) {
+            alert("File kosong atau tidak terbaca.");
+            resetLiburImport();
+            return;
+          }
+
+          // Deteksi baris header otomatis (maks 5 baris pertama)
+          let headerIdx = -1;
+          for (let r = 0; r < Math.min(5, aoa.length); r++) {
+            const line = aoa[r].map(v => String(v || "").toLowerCase()).join(" ");
+            if (/tanggal|tgl/.test(line) && /nama|libur|event/.test(line)) {
+              headerIdx = r;
+              break;
+            }
+          }
+
+          let cMulai = 0, cSelesai = 1, cNama = 2, cJenis = 3, cKet = 4;
+          let startRow = 0;
+          if (headerIdx >= 0) {
+            const hdr = aoa[headerIdx].map(v => String(v || "").trim().toLowerCase());
+            const idxOf = (re) => hdr.findIndex(h => re.test(h));
+            const iMulai = idxOf(/mulai|^tgl$|^tanggal$/);
+            const iSelesai = idxOf(/selesai|akhir|sampai/);
+            const iNama = idxOf(/nama|judul|event/);
+            const iJenis = idxOf(/jenis|tipe|kategori/);
+            const iKet = idxOf(/keterangan|catatan|deskripsi|^ket/);
+
+            cMulai = iMulai >= 0 ? iMulai : 0;
+            cSelesai = iSelesai; // -1 jika template hanya 4 kolom tanpa selesai
+            cNama = iNama >= 0 ? iNama : (cSelesai >= 0 ? 2 : 1);
+            cJenis = iJenis >= 0 ? iJenis : -1;
+            cKet = iKet >= 0 ? iKet : -1;
+            startRow = headerIdx + 1;
+          } else {
+            // Cek apakah file mulai langsung dari header teks tanpa terdeteksi
+            if (aoa[0] && isNaN(aoa[0][0]) && !parseLiburDateCell_(aoa[0][0])) startRow = 1;
+          }
+
+          const previewRows = [];
+          const expandedMap = new Map();
+          let invalidCount = 0;
+
+          for (let r = startRow; r < aoa.length; r++) {
+            const row = aoa[r];
+            if (!row || row.every(v => String(v ?? "").trim() === "")) continue;
+
+            const rawMulai = row[cMulai];
+            const rawSelesai = cSelesai >= 0 ? row[cSelesai] : "";
+            const nama = String(cNama >= 0 ? (row[cNama] ?? "") : "").trim();
+            const jenis = String(cJenis >= 0 ? (row[cJenis] ?? "") : "").trim() || "Libur Nasional";
+            const ket = String(cKet >= 0 ? (row[cKet] ?? "") : "").trim();
+
+            const tglMulai = parseLiburDateCell_(rawMulai);
+            const tglSelesai = String(rawSelesai ?? "").trim() ? parseLiburDateCell_(rawSelesai) : "";
+
+            let status = "ok";
+            let statusLabel = "Siap";
+            let tglDisplay = tglMulai || String(rawMulai || "-");
+
+            if (!tglMulai) {
+              status = "err";
+              statusLabel = "Tanggal salah";
+              invalidCount++;
+            } else if (String(rawSelesai ?? "").trim() && !tglSelesai) {
+              status = "err";
+              statusLabel = "Tgl selesai salah";
+              invalidCount++;
+            } else if (!nama) {
+              status = "err";
+              statusLabel = "Nama kosong";
+              invalidCount++;
+            } else {
+              const dates = expandLiburRange_(tglMulai, tglSelesai);
+              if (dates === null) {
+                status = "err";
+                statusLabel = "Selesai < Mulai";
+                invalidCount++;
+              } else if (dates === "LIMIT") {
+                status = "err";
+                statusLabel = "Lebih dari 60 hari";
+                invalidCount++;
+              } else {
+                tglDisplay = dates.length > 1 ? `${tglMulai} s.d. ${tglSelesai}` : tglMulai;
+                statusLabel = dates.length > 1 ? `${dates.length} hari` : "Valid";
+                dates.forEach(d => {
+                  expandedMap.set(d, { tanggal: d, nama, jenis, keterangan: ket });
+                });
+              }
+            }
+
+            previewRows.push({ tglDisplay, nama, jenis, ket, status, statusLabel });
+          }
+
+          liburImportItems = Array.from(expandedMap.values()).sort((a, b) => a.tanggal.localeCompare(b.tanggal));
+
+          const tbody = document.getElementById("liburImportPreviewBody");
+          tbody.innerHTML = previewRows.map((p, idx) => {
+            const badgeCls = p.status === "ok"
+              ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+              : "bg-red-50 text-red-700 border-red-200";
+            return `
+              <tr class="${p.status === "ok" ? "hover:bg-slate-50" : "bg-red-50/40"}">
+                <td class="p-2 text-center text-slate-500">${idx + 1}</td>
+                <td class="p-2 font-mono text-[11px] text-slate-800">${escapeHtml(p.tglDisplay)}</td>
+                <td class="p-2 font-medium text-slate-800">${escapeHtml(p.nama || "-")}</td>
+                <td class="p-2 text-slate-600">${escapeHtml(p.jenis)}</td>
+                <td class="p-2 text-slate-500">${escapeHtml(p.ket || "-")}</td>
+                <td class="p-2 text-center">
+                  <span class="px-2 py-0.5 rounded-full border text-[10px] font-semibold ${badgeCls}">${escapeHtml(p.statusLabel)}</span>
+                </td>
+              </tr>
+            `;
+          }).join("") || `<tr><td colspan="6" class="p-4 text-center text-slate-400">Tidak ada baris data ditemukan.</td></tr>`;
+
+          const overLimit = liburImportItems.length > 400;
+          document.getElementById("liburImportSummary").innerText =
+            `File: ${file.name} • ${liburImportItems.length} tanggal siap disimpan${invalidCount ? ` • ${invalidCount} baris dilewati (error)` : ""}${overLimit ? " • MELEBIHI BATAS 400 TANGGAL" : ""}`;
+          document.getElementById("liburImportStatusMsg").innerText =
+            overLimit ? "Kurangi jumlah hari menjadi maks. 400 tanggal per sekali upload." : "Periksa data di atas sebelum menekan tombol Simpan.";
+          document.getElementById("btnLiburImportSubmit").disabled = (liburImportItems.length === 0 || overLimit);
+          document.getElementById("liburImportPreviewWrap").classList.remove("hidden");
+        } catch (_) {
+          alert("Gagal membaca file. Pastikan format file adalah .xlsx, .xls, atau .csv yang valid.");
+          resetLiburImport();
+        }
+      };
+
+      if (isCsv) reader.readAsText(file, "UTF-8");
+      else reader.readAsArrayBuffer(file);
+    }
+
+    async function submitImportLibur() {
+      if (!currentUser || !liburImportItems.length) return;
+      const btn = document.getElementById("btnLiburImportSubmit");
+      const msg = document.getElementById("liburImportStatusMsg");
+      const overwrite = !!document.getElementById("liburImportOverwrite").checked;
+
+      btn.disabled = true;
+      btn.innerText = "Menyimpan...";
+      msg.innerText = "Mengirim data hari libur ke server...";
+
+      try {
+        const res = await fetch(GAS_URL, {
+          method: "POST",
+          body: JSON.stringify({
+            action: "importHariLibur",
+            actor_id: currentUser.id_guru,
+            overwrite: overwrite,
+            items: liburImportItems
+          })
+        });
+        const json = await res.json();
+        if (json.status !== "success") {
+          alert(json.message || "Gagal mengimpor hari libur.");
+          msg.innerText = json.message || "Gagal menyimpan.";
+          btn.disabled = false;
+          btn.innerText = "Simpan ke Daftar Libur";
+          return;
+        }
+
+        alert(json.message || "Import hari libur berhasil.");
+        resetLiburImport();
+        // Muat ulang tabel daftar hari libur
+        if (typeof loadHariLibur === "function") loadHariLibur(true);
+        else if (typeof loadMasterLibur === "function") loadMasterLibur(true);
+      } catch (_) {
+        alert("Gagal terhubung ke server GAS. Pastikan Code.gs sudah di-deploy versi baru.");
+        msg.innerText = "Koneksi gagal.";
+      } finally {
+        btn.disabled = false;
+        btn.innerText = "Simpan ke Daftar Libur";
+      }
+    }
+    
     // ================= LOGOUT =================
     function logout() {
       currentUser = null;
