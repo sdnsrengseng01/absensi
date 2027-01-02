@@ -312,10 +312,8 @@
       .bio-print-card {
         border: 1px solid #475569;
         border-radius: 4px;
-        padding: 12px 14px;
-        margin-bottom: 12px;
-        page-break-inside: avoid;
-        break-inside: avoid;
+        padding: 8px 11px;
+        margin-bottom: 10px;
       }
       .bio-print-break {
         page-break-after: always;
@@ -325,19 +323,21 @@
         background: #f1f5f9 !important;
         color: #0f172a !important;
         font-weight: 700;
-        font-size: 10px;
+        font-size: 9px;
         text-transform: uppercase;
         letter-spacing: 0.4px;
-        padding: 3px 7px;
+        padding: 2px 6px;
         border: 1px solid #94a3b8;
-        margin-top: 7px;
+        margin-top: 5px;
         -webkit-print-color-adjust: exact !important;
         print-color-adjust: exact !important;
       }
-      .bio-kv-table, .bio-list-table {
-        width: 100%;
-        border-collapse: collapse;
-        font-size: 10px;
+      .bio-kv-table td {
+        border: 1px solid #cbd5e1;
+        padding: 1.8px 5px;
+        font-size: 9px;
+        line-height: 1.25;
+        vertical-align: top;
       }
       .bio-kv-table td {
         border: 1px solid #cbd5e1;
@@ -375,9 +375,9 @@
       .bio-ttd-row {
         display: flex;
         justify-content: space-between;
-        margin-top: 16px;
+        margin-top: 10px;
         padding: 0 24px;
-        font-size: 10px;
+        font-size: 9.5px;
         text-align: center;
         page-break-inside: avoid;
         break-inside: avoid;
@@ -4652,6 +4652,8 @@
     window.addEventListener("afterprint", () => {
       if (document.body.classList.contains("printing-biodata")) {
         document.body.classList.remove("printing-biodata");
+        const oldBioStyle = document.getElementById("bioPageOverrideStyle");
+        if (oldBioStyle) oldBioStyle.remove();
         const styleEl = document.getElementById("dynamicPageStyle");
         if (styleEl && bioPrevPageCss) {
           styleEl.textContent = bioPrevPageCss;
@@ -5089,16 +5091,31 @@
         }).join("");
       }
 
+      // Buat tag <style> baru di paling akhir <head> agar menang atas aturan landscape lama
+      const oldBioStyle = document.getElementById("bioPageOverrideStyle");
+      if (oldBioStyle) oldBioStyle.remove();
+
       const styleEl = document.getElementById("dynamicPageStyle");
-      if (styleEl) {
+      if (styleEl && !bioPrevPageCss) {
         bioPrevPageCss = styleEl.textContent;
-        styleEl.textContent = `@media print { @page { size: ${pageSizeCss}; margin: 9mm; } }`;
       }
+      if (styleEl) {
+        styleEl.textContent = `@page { size: ${pageSizeCss}; margin: 8mm; }`;
+      }
+
+      const bioStyle = document.createElement("style");
+      bioStyle.id = "bioPageOverrideStyle";
+      bioStyle.textContent = `
+        @page { size: ${pageSizeCss}; margin: 8mm; }
+        @page bioPrintPage { size: ${pageSizeCss}; margin: 8mm; }
+        body.printing-biodata #biodataPrintArea { page: bioPrintPage; }
+      `;
+      document.head.appendChild(bioStyle);
 
       closeBiodataPrintModal();
       document.body.classList.add("printing-biodata");
       requestAnimationFrame(() => {
-        setTimeout(() => window.print(), 160);
+        setTimeout(() => window.print(), 300);
       });
     }
 
