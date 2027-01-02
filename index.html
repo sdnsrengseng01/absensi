@@ -2443,6 +2443,7 @@
     });
 
     function initDashboard(targetTab = "dashboard") {
+      updateKopSettingVisibility_();
       document.getElementById("loginSection").classList.add("hidden");
       document.getElementById("appSection").classList.remove("hidden");
 
@@ -5712,12 +5713,15 @@
       resetKelasCache = [];
       activeRaporItem = null;
       knownAllKelas = [];
+      
       // Hapus sesi pengguna, pertahankan kop surat agar operator tidak perlu isi ulang
       const keepKop = localStorage.getItem(STORAGE_KEYS.kopSurat);
       const keepPrintMeta = localStorage.getItem(STORAGE_KEYS.printMeta);
       Object.values(STORAGE_KEYS).forEach(key => localStorage.removeItem(key));
       if (keepKop) localStorage.setItem(STORAGE_KEYS.kopSurat, keepKop);
       if (keepPrintMeta) localStorage.setItem(STORAGE_KEYS.printMeta, keepPrintMeta);
+      const kopPanel = document.getElementById("kopSettingPanel");
+      if (kopPanel) kopPanel.classList.add("hidden");
 
       document.getElementById("appSection").classList.add("hidden");
       document.getElementById("loginSection").classList.remove("hidden");
