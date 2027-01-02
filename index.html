@@ -332,6 +332,15 @@
         -webkit-print-color-adjust: exact !important;
         print-color-adjust: exact !important;
       }
+      .bio-kv-table {
+      display: table !important;
+      width: 100% !important;
+      border-collapse: collapse !important;
+      table-layout: fixed !important;
+    }
+    .bio-kv-table td.bio-kv-label {
+      width: 30% !important;
+    }
       .bio-kv-table td {
         border: 1px solid #cbd5e1;
         padding: 1.8px 5px;
@@ -388,6 +397,7 @@
   <style id="dynamicPageStyle">
     @media print { @page { size: 330mm 215mm; margin: 8mm; } }
   </style>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 </head>
 <body class="text-slate-800 antialiased" data-print-mode="landscape">
 
@@ -1716,9 +1726,14 @@
       </div>
 
       <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-200 flex flex-wrap justify-between items-center gap-2 shrink-0">
-        <button type="button" onclick="exportBiodataCsv()" class="px-4 py-2 rounded-xl border border-emerald-700 text-emerald-800 hover:bg-emerald-50 text-xs font-semibold transition">
-          Unduh CSV (Excel)
-        </button>
+        <div class="flex flex-wrap gap-2">
+          <button type="button" onclick="exportBiodataXlsx()" class="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold shadow-sm transition">
+            Unduh Excel (.xlsx)
+          </button>
+          <button type="button" onclick="exportBiodataCsv()" class="px-3 py-2 rounded-xl border border-slate-300 bg-white text-slate-600 hover:bg-slate-100 text-xs font-semibold transition">
+            CSV (;)
+          </button>
+        </div>
         <div class="flex gap-2">
           <button type="button" onclick="closeBiodataPrintModal()" class="px-4 py-2 rounded-xl border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 text-sm font-semibold">Batal</button>
           <button type="button" onclick="executeBiodataPrint()" class="px-5 py-2 rounded-xl bg-sidebar hover:bg-[#1d5c44] text-white text-sm font-semibold shadow-sm transition">
@@ -5119,11 +5134,11 @@
       });
     }
 
-    function exportBiodataCsv() {
+    function getBiodataExportPayload_() {
       const students = getBioTargetStudents();
       if (!students.length) {
         alert("Tidak ada siswa yang dipilih.");
-        return;
+        return null;
       }
       const secSet = getBioCheckedSections();
       const dataSecOrder = ["identitas", "kelahiran", "alamat", "ayah", "ibu", "wali", "lainnya"].filter(id => secSet.has(id));
@@ -5133,15 +5148,157 @@
       }
       if (!activeCols.length) {
         alert("Centang minimal satu bagian data biodata.");
+        return null;
+      }
+
+      const headerRow = ["No", ...activeCols.map(c => String(c.label || c.raw_header || ""))];
+      const dataRows = students.map((s, i) => [
+        i + 1,
+        ...activeCols.map(c => String((s.fields && s.fields[c.key]) ?? ""))
+      ]);
+
+      const uniqueKelas = Array.from(new Set(students.map(s => s.kelas).filter(Boolean)));
+      const kelasSlug = uniqueKelas.length === 1
+        ? uniqueKelas[0].replace(/[^a-zA-Z0-9_-]+/g, "_")
+        : "Semua_Kelas";
+
+      return { headerRow, dataRows, baseName: `Biodata_Siswa_${kelasSlug}` };
+    }
+
+    function exportBiodataXlsx() {
+      const payload = getBiodataExportPayload_();
+      if (!payload) return;
+      const { headerRow, dataRows, baseName } = payload;
+      const aoa = [headerRow, ...dataRows];
+
+      // 1) Utamakan .xlsx asli (tanpa peringatan Excel)
+      if (typeof XLSX !== "undefined") {
+        const ws = XLSX.utils.aoa_to_sheet(aoa);
+
+        // Kunci semua kolom selain "No" sebagai Teks (@) agar NIK/NISN/No KK tidak rusak
+        const range = XLSX.utils.decode_range(ws["!ref"]);
+        for (let R = 1; R <= range.e.r; R++) {
+          for (let C = 1; C <= range.e.c; C++) {
+            const addr = XLSX.utils.encode_cell({ r: R, c: C });
+            if (ws[addr] && ws[addr].v !== undefined && ws[addr].v !== null) {
+              ws[addr].t = "s";
+              ws[addr].z = "@";
+              ws[addr].v = String(ws[addr].v);
+            }
+          }
+        }
+
+        // Lebar kolom otomatis sesuai teks terpanjang
+        ws["!cols"] = headerRow.map((h, colIdx) => {
+          let maxLen = String(h).length;
+          for (let r = 0; r < dataRows.length; r++) {
+            const valLen = String(dataRows[r][colIdx] ?? "").length;
+            if (valLen > maxLen) maxLen = valLen;
+          }
+          return { wch: Math.min(48, Math.max(6, maxLen + 3)) };
+        });
+
+        // Filter otomatis di baris header
+        ws["!autofilter"] = {
+          ref: XLSX.utils.encode_range({
+            s: { r: 0, c: 0 },
+            e: { r: aoa.length - 1, c: headerRow.length - 1 }
+          })
+        };
+
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, "Biodata Siswa");
+        XLSX.writeFile(wb, `${baseName}.xlsx`);
         return;
       }
 
-      let csv = `No,${activeCols.map(c => `"${csvEsc(c.label)}"`).join(",")}\n`;
-      students.forEach((s, i) => {
-        const vals = activeCols.map(c => `"${csvEsc((s.fields && s.fields[c.key]) || "")}"`).join(",");
-        csv += `${i + 1},${vals}\n`;
-      });
-      triggerDownloadCsv(`Biodata_Siswa_SDN_Srengseng_01.csv`, csv);
+      // 2) Fallback offline ke .xls (SpreadsheetML XML) — tetap rapi per kolom
+      const xmlEsc = v => String(v ?? "")
+        .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+
+      const colsXml = headerRow.map((h, colIdx) => {
+        let maxLen = String(h).length;
+        dataRows.forEach(row => {
+          const valLen = String(row[colIdx] ?? "").length;
+          if (valLen > maxLen) maxLen = valLen;
+        });
+        const px = Math.min(340, Math.max(48, (maxLen + 3) * 7));
+        return `<Column ss:Width="${px}"/>`;
+      }).join("");
+
+      const headerXml = `<Row>` + headerRow.map(h =>
+        `<Cell ss:StyleID="hdr"><Data ss:Type="String">${xmlEsc(h)}</Data></Cell>`
+      ).join("") + `</Row>`;
+
+      const bodyXml = dataRows.map(row => `<Row>` + row.map((val, cIdx) => {
+        if (cIdx === 0) {
+          return `<Cell ss:StyleID="num"><Data ss:Type="Number">${Number(val)}</Data></Cell>`;
+        }
+        return `<Cell ss:StyleID="txt"><Data ss:Type="String">${xmlEsc(val)}</Data></Cell>`;
+      }).join("") + `</Row>`).join("");
+
+      const xlsContent = `<?xml version="1.0" encoding="UTF-8"?>
+<?mso-application progid="Excel.Sheet"?>
+<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet"
+ xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">
+ <Styles>
+  <Style ss:ID="hdr">
+   <Font ss:Bold="1" ss:Color="#0F172A"/>
+   <Interior ss:Color="#E2E8F0" ss:Pattern="Solid"/>
+   <Borders>
+    <Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1"/>
+    <Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1"/>
+    <Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1"/>
+    <Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1"/>
+   </Borders>
+  </Style>
+  <Style ss:ID="txt">
+   <NumberFormat ss:Format="@"/>
+   <Borders>
+    <Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/>
+    <Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/>
+    <Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/>
+   </Borders>
+  </Style>
+  <Style ss:ID="num">
+   <Alignment ss:Horizontal="Center"/>
+   <Borders>
+    <Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/>
+    <Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/>
+    <Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/>
+   </Borders>
+  </Style>
+ </Styles>
+ <Worksheet ss:Name="Biodata Siswa">
+  <Table>${colsXml}${headerXml}${bodyXml}</Table>
+ </Worksheet>
+</Workbook>`;
+
+      const blob = new Blob([xlsContent], { type: "application/vnd.ms-excel;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `${baseName}.xls`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function exportBiodataCsv() {
+      const payload = getBiodataExportPayload_();
+      if (!payload) return;
+      const { headerRow, dataRows, baseName } = payload;
+
+      // Pakai pemisah titik koma (;) agar langsung terbagi per kolom di Excel Indonesia
+      const lines = [
+        "sep=;",
+        headerRow.map(h => `"${csvEsc(h)}"`).join(";"),
+        ...dataRows.map(row => row.map((v, idx) => idx === 0 ? v : `"${csvEsc(v)}"`).join(";"))
+      ];
+      triggerDownloadCsv(`${baseName}.csv`, lines.join("\r\n"));
     }
 
     // ================= LOGOUT =================
