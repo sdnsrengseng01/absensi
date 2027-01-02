@@ -5741,5 +5741,478 @@
       toggleSidebar(false);
     }
   </script>
+  <!-- ================= AUTO EXPORT EXCEL (.XLSX / .XLS) UNTUK SEMUA TOMBOL CSV ================= -->
+  <script>
+    (function () {
+      let csvToExcelActive = false;
+      let csvToExcelTimer = null;
+      let internalExcelClick = false;
+      let scanTimer = null;
+      const pendingCsvBlobs = new Map();
+      const origCreateObjUrl = URL.createObjectURL.bind(URL);
+      const origAnchorClick = HTMLAnchorElement.prototype.click;
+
+      function resetCsvAsExcelFlag_() {
+        csvToExcelActive = false;
+        if (csvToExcelTimer) {
+          clearTimeout(csvToExcelTimer);
+          csvToExcelTimer = null;
+        }
+      }
+
+      function enableCsvAsExcelMode_() {
+        resetCsvAsExcelFlag_();
+        csvToExcelActive = true;
+        // Batas 15 detik agar tetap aman jika tombol export harus ambil data dari GAS dulu
+        csvToExcelTimer = setTimeout(resetCsvAsExcelFlag_, 15000);
+      }
+
+      function parseCsvToAoa_(csvInput) {
+        let text = String(csvInput ?? "").replace(/^\uFEFF/, "");
+        if (!text.trim()) return [];
+
+        let delimiter = "";
+        const sepMatch = text.match(/^sep=([;,\t])\r?\n/i);
+        if (sepMatch) {
+          delimiter = sepMatch[1];
+          text = text.slice(sepMatch[0].length);
+        } else {
+          let inQ = false, cComma = 0, cSemi = 0;
+          for (let i = 0; i < text.length; i++) {
+            const ch = text[i];
+            if (ch === '"') inQ = !inQ;
+            else if (!inQ && (ch === "\n" || ch === "\r")) break;
+            else if (!inQ && ch === ",") cComma++;
+            else if (!inQ && ch === ";") cSemi++;
+          }
+          delimiter = cSemi > cComma ? ";" : ",";
+        }
+
+        const rows = [];
+        let row = [];
+        let field = "";
+        let inQuotes = false;
+
+        for (let i = 0; i < text.length; i++) {
+          const ch = text[i];
+          const next = text[i + 1];
+
+          if (inQuotes) {
+            if (ch === '"' && next === '"') {
+              field += '"';
+              i++;
+            } else if (ch === '"') {
+              inQuotes = false;
+            } else {
+              field += ch;
+            }
+          } else {
+            if (ch === '"') {
+              inQuotes = true;
+            } else if (ch === delimiter) {
+              row.push(field);
+              field = "";
+            } else if (ch === "\r" && next === "\n") {
+              row.push(field);
+              rows.push(row);
+              row = [];
+              field = "";
+              i++;
+            } else if (ch === "\n" || ch === "\r") {
+              row.push(field);
+              rows.push(row);
+              row = [];
+              field = "";
+            } else {
+              field += ch;
+            }
+          }
+        }
+        if (field.length > 0 || row.length > 0) {
+          row.push(field);
+          rows.push(row);
+        }
+
+        while (rows.length && rows[rows.length - 1].every(v => String(v ?? "").trim() === "")) {
+          rows.pop();
+        }
+        return rows;
+      }
+
+      function isTextLockedExcelValue_(val, headerText) {
+        const s = String(val ?? "").trim();
+        if (!s) return true;
+        const h = String(headerText || "").toLowerCase();
+        if (/nisn|nipd|^nis$|^nik$|no\.?\s*kk|kartu|^nip$|nuptk|npwp|telepon|telp|^hp$|whatsapp|\bwa\b|kode\s*pos|rekening|^rt$|^rw$|id[_\s]?|\btanggal\b|^tgl$|tahun|^bulan$|periode|semester/.test(h)) {
+          return true;
+        }
+        if (/^0\d+/.test(s)) return true;
+        if (/^\d{10,}$/.test(s)) return true;
+        return false;
+      }
+
+      function detectHeaderRowIndex_(aoa) {
+        let bestIdx = 0;
+        let bestCount = 0;
+        const limit = Math.min(6, aoa.length);
+        for (let r = 0; r < limit; r++) {
+          const filled = aoa[r].filter(v => String(v ?? "").trim() !== "").length;
+          if (filled > bestCount && filled >= 2) {
+            bestCount = filled;
+            bestIdx = r;
+          }
+        }
+        return bestIdx;
+      }
+
+      function downloadExcelFromAoa_(baseName, aoa, sheetName) {
+        if (!aoa || !aoa.length) {
+          alert("Data kosong, tidak ada yang bisa diekspor.");
+          return;
+        }
+
+        const cleanBase = String(baseName || "Data_Export")
+          .replace(/\.csv$/i, "")
+          .replace(/[\\\/\?\*\[\]\:]+/g, "_")
+          .trim() || "Data_Export";
+
+        const safeSheet = String(sheetName || cleanBase)
+          .replace(/[\\\/\?\*\[\]\:]+/g, " ")
+          .trim()
+          .slice(0, 31) || "Data";
+
+        let maxCols = 0;
+        aoa.forEach(r => { if (r.length > maxCols) maxCols = r.length; });
+        const norm = aoa.map(r => {
+          const copy = r.slice();
+          while (copy.length < maxCols) copy.push("");
+          return copy;
+        });
+
+        const hdrIdx = detectHeaderRowIndex_(norm);
+        norm[hdrIdx] = norm[hdrIdx].map(h => String(h ?? "").replace(/\r?\n/g, " ").trim());
+        const headerRow = norm[hdrIdx];
+
+        // 1) Utamakan file .xlsx asli via SheetJS
+        if (typeof XLSX !== "undefined") {
+          const typedRows = norm.map((row, rIdx) => {
+            if (rIdx <= hdrIdx) return row.map(v => String(v ?? ""));
+            return row.map((v, cIdx) => {
+              const s = String(v ?? "");
+              if (!s.trim()) return "";
+              if (!isTextLockedExcelValue_(s, headerRow[cIdx]) && /^-?\d+(\.\d+)?$/.test(s.trim())) {
+                return Number(s.trim());
+              }
+              return s;
+            });
+          });
+
+          const ws = XLSX.utils.aoa_to_sheet(typedRows);
+
+          if (ws["!ref"]) {
+            const range = XLSX.utils.decode_range(ws["!ref"]);
+            for (let R = hdrIdx + 1; R <= range.e.r; R++) {
+              for (let C = 0; C <= range.e.c; C++) {
+                const addr = XLSX.utils.encode_cell({ r: R, c: C });
+                const cell = ws[addr];
+                if (cell && cell.t === "s") cell.z = "@";
+              }
+            }
+          }
+
+          ws["!cols"] = Array.from({ length: maxCols }, (_, colIdx) => {
+            let maxLen = String(headerRow[colIdx] || "").length;
+            for (let r = hdrIdx + 1; r < norm.length; r++) {
+              const len = String(norm[r][colIdx] ?? "").length;
+              if (len > maxLen) maxLen = len;
+            }
+            return { wch: Math.min(48, Math.max(6, maxLen + 3)) };
+          });
+
+          if (norm.length > hdrIdx + 1 && maxCols >= 2) {
+            ws["!autofilter"] = {
+              ref: XLSX.utils.encode_range({
+                s: { r: hdrIdx, c: 0 },
+                e: { r: norm.length - 1, c: maxCols - 1 }
+              })
+            };
+          }
+
+          const wb = XLSX.utils.book_new();
+          XLSX.utils.book_append_sheet(wb, ws, safeSheet);
+          XLSX.writeFile(wb, `${cleanBase}.xlsx`);
+          return;
+        }
+
+        // 2) Fallback offline ke .xls (SpreadsheetML XML) — tetap rapi per baris & per kolom
+        const xmlEsc = v => String(v ?? "")
+          .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+
+        const colsXml = Array.from({ length: maxCols }, (_, colIdx) => {
+          let maxLen = String(headerRow[colIdx] || "").length;
+          for (let r = hdrIdx + 1; r < norm.length; r++) {
+            const len = String(norm[r][colIdx] ?? "").length;
+            if (len > maxLen) maxLen = len;
+          }
+          const px = Math.min(340, Math.max(48, (maxLen + 3) * 7));
+          return `<Column ss:Width="${px}"/>`;
+        }).join("");
+
+        const rowsXml = norm.map((row, rIdx) => {
+          if (rIdx < hdrIdx) {
+            return `<Row>` + row.map(v =>
+              `<Cell ss:StyleID="title"><Data ss:Type="String">${xmlEsc(v)}</Data></Cell>`
+            ).join("") + `</Row>`;
+          }
+          if (rIdx === hdrIdx) {
+            return `<Row>` + row.map(v =>
+              `<Cell ss:StyleID="hdr"><Data ss:Type="String">${xmlEsc(v)}</Data></Cell>`
+            ).join("") + `</Row>`;
+          }
+          return `<Row>` + row.map((v, cIdx) => {
+            const s = String(v ?? "");
+            if (s.trim() && !isTextLockedExcelValue_(s, headerRow[cIdx]) && /^-?\d+(\.\d+)?$/.test(s.trim())) {
+              return `<Cell ss:StyleID="num"><Data ss:Type="Number">${Number(s.trim())}</Data></Cell>`;
+            }
+            return `<Cell ss:StyleID="txt"><Data ss:Type="String">${xmlEsc(s)}</Data></Cell>`;
+          }).join("") + `</Row>`;
+        }).join("");
+
+        const xlsContent = `<?xml version="1.0" encoding="UTF-8"?>
+<?mso-application progid="Excel.Sheet"?>
+<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet"
+ xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">
+ <Styles>
+  <Style ss:ID="title"><Font ss:Bold="1" ss:Size="12" ss:Color="#0F172A"/></Style>
+  <Style ss:ID="hdr">
+   <Font ss:Bold="1" ss:Color="#0F172A"/>
+   <Interior ss:Color="#E2E8F0" ss:Pattern="Solid"/>
+   <Borders>
+    <Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1"/>
+    <Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1"/>
+    <Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1"/>
+    <Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1"/>
+   </Borders>
+  </Style>
+  <Style ss:ID="txt">
+   <NumberFormat ss:Format="@"/>
+   <Borders>
+    <Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/>
+    <Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/>
+    <Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/>
+   </Borders>
+  </Style>
+  <Style ss:ID="num">
+   <Alignment ss:Horizontal="Center"/>
+   <Borders>
+    <Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/>
+    <Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/>
+    <Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/>
+   </Borders>
+  </Style>
+ </Styles>
+ <Worksheet ss:Name="${xmlEsc(safeSheet)}">
+  <Table>${colsXml}${rowsXml}</Table>
+ </Worksheet>
+</Workbook>`;
+
+        const blob = new Blob([xlsContent], { type: "application/vnd.ms-excel;charset=utf-8;" });
+        const url = origCreateObjUrl(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `${cleanBase}.xls`;
+        origAnchorClick.call(a);
+        URL.revokeObjectURL(url);
+      }
+
+      // Tangkap semua pemanggilan triggerDownloadCsv(...) di seluruh subtab
+      if (typeof window.triggerDownloadCsv === "function" && !window.triggerDownloadCsv.__xlsxWrapped) {
+        const origTrigger = window.triggerDownloadCsv;
+        const wrapped = function (filename, csvContent) {
+          if (csvToExcelActive) {
+            resetCsvAsExcelFlag_();
+            const aoa = parseCsvToAoa_(csvContent);
+            const base = String(filename || "Data_Export").replace(/\.csv$/i, "");
+            downloadExcelFromAoa_(base, aoa, base);
+            return;
+          }
+          return origTrigger.apply(this, arguments);
+        };
+        wrapped.__xlsxWrapped = true;
+        window.triggerDownloadCsv = wrapped;
+      }
+
+      // Cadangan bila ada subtab yang mengunduh CSV langsung via Blob / data URI
+      URL.createObjectURL = function (obj) {
+        const url = origCreateObjUrl(obj);
+        if (csvToExcelActive && obj instanceof Blob) {
+          const t = String(obj.type || "").toLowerCase();
+          if (!t || t.includes("csv") || t.includes("text/plain") || t.includes("octet-stream")) {
+            pendingCsvBlobs.set(url, obj);
+            setTimeout(() => pendingCsvBlobs.delete(url), 15000);
+          }
+        }
+        return url;
+      };
+
+      HTMLAnchorElement.prototype.click = function () {
+        const dlName = String(this.getAttribute("download") || this.download || "");
+        if (csvToExcelActive && /\.csv$/i.test(dlName)) {
+          const href = String(this.href || "");
+          const blob = pendingCsvBlobs.get(href);
+          if (blob) {
+            pendingCsvBlobs.delete(href);
+            resetCsvAsExcelFlag_();
+            blob.text().then(txt => {
+              const aoa = parseCsvToAoa_(txt);
+              const base = dlName.replace(/\.csv$/i, "") || "Data_Export";
+              downloadExcelFromAoa_(base, aoa, base);
+            }).catch(() => {
+              alert("Gagal mengonversi CSV ke Excel.");
+            });
+            return;
+          }
+          if (/^data:text\/csv/i.test(href)) {
+            const commaIdx = href.indexOf(",");
+            if (commaIdx >= 0) {
+              resetCsvAsExcelFlag_();
+              const meta = href.slice(0, commaIdx).toLowerCase();
+              const raw = href.slice(commaIdx + 1);
+              let txt = "";
+              if (meta.includes(";base64")) {
+                const bin = atob(raw);
+                const bytes = Uint8Array.from(bin, c => c.charCodeAt(0));
+                txt = new TextDecoder("utf-8").decode(bytes);
+              } else {
+                txt = decodeURIComponent(raw);
+              }
+              const aoa = parseCsvToAoa_(txt);
+              const base = dlName.replace(/\.csv$/i, "") || "Data_Export";
+              downloadExcelFromAoa_(base, aoa, base);
+              return;
+            }
+          }
+        }
+        return origAnchorClick.apply(this, arguments);
+      };
+
+      // Reset mode Excel otomatis saat pengguna mengklik tombol selain tombol Excel otomatis
+      document.addEventListener("click", (e) => {
+        if (internalExcelClick) return;
+        if (e.target && e.target.closest && e.target.closest('[data-xlsx-clone="1"]')) return;
+        if (csvToExcelActive) resetCsvAsExcelFlag_();
+      }, true);
+
+      function isCsvExportButton_(el) {
+        if (el.dataset.xlsxPaired === "1" || el.dataset.xlsxClone === "1") return false;
+        if (el.closest("#biodataPrintModal")) return false;
+
+        const onclick = String(el.getAttribute("onclick") || "").toLowerCase();
+        const txt = String(el.textContent || "").replace(/\s+/g, " ").trim();
+
+        if (/exportbiodatacsv|xlsx|xls|upload|unggah|import|template/.test(onclick)) return false;
+        if (/template|upload|unggah|import|pilih\s*file|xlsx|\.xls|excel/i.test(txt)) return false;
+
+        return onclick.includes("csv") || /\bcsv\b/i.test(txt);
+      }
+
+      function parentAlreadyHasExcelButton_(el) {
+        const parent = el.parentElement;
+        if (!parent) return false;
+        const controls = parent.querySelectorAll("button, a[onclick]");
+        for (const c of controls) {
+          if (c === el || c.dataset.xlsxClone === "1") continue;
+          const oc = String(c.getAttribute("onclick") || "").toLowerCase();
+          const tx = String(c.textContent || "").replace(/\s+/g, " ").trim();
+          if (/template|upload|unggah|import|pilih\s*file/i.test(tx)) continue;
+          if (/excel|\.xlsx|\.xls/i.test(tx) || /xlsx|xls/i.test(oc)) return true;
+        }
+        return false;
+      }
+
+      function syncPairedStates_() {
+        document.querySelectorAll('[data-xlsx-paired="1"]').forEach(el => {
+          const btn = el._xlsxBtn;
+          if (!btn) return;
+          btn.classList.toggle("hidden", el.classList.contains("hidden"));
+          btn.disabled = !!el.disabled;
+          btn.classList.toggle("opacity-50", !!el.disabled);
+          btn.classList.toggle("cursor-not-allowed", !!el.disabled);
+        });
+      }
+
+      function attachExcelButtons_() {
+        const candidates = document.querySelectorAll("button, a[onclick]");
+        candidates.forEach(el => {
+          if (!isCsvExportButton_(el)) return;
+          if (parentAlreadyHasExcelButton_(el)) {
+            el.dataset.xlsxPaired = "1";
+            return;
+          }
+
+          const inTableCell = !!el.closest("td, th");
+          const isFullWidth = el.classList.contains("w-full");
+          const parentCls = String((el.parentElement && el.parentElement.className) || "");
+          const hasGap = /\bgap-/.test(parentCls);
+
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.dataset.xlsxClone = "1";
+          btn.title = "Unduh file Excel (.xlsx / .xls) rapi per baris & per kolom";
+
+          if (inTableCell) {
+            btn.textContent = "XLSX";
+            btn.className = "px-2.5 py-1 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-[11px] font-semibold transition whitespace-nowrap";
+          } else if (isFullWidth) {
+            btn.textContent = "Unduh Excel (.xlsx)";
+            btn.className = "w-full mt-1.5 px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold shadow-sm transition inline-flex items-center justify-center gap-1.5";
+          } else {
+            btn.textContent = "Excel (.xlsx)";
+            btn.className = "px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold shadow-sm transition whitespace-nowrap inline-flex items-center gap-1.5";
+          }
+
+          if (!hasGap && !isFullWidth) {
+            btn.style.marginLeft = "6px";
+          }
+
+          btn.addEventListener("click", (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            if (el.disabled) return;
+            enableCsvAsExcelMode_();
+            internalExcelClick = true;
+            try {
+              el.click();
+            } finally {
+              internalExcelClick = false;
+            }
+          });
+
+          el.insertAdjacentElement("afterend", btn);
+          el.dataset.xlsxPaired = "1";
+          el._xlsxBtn = btn;
+        });
+        syncPairedStates_();
+      }
+
+      if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", attachExcelButtons_);
+      } else {
+        attachExcelButtons_();
+      }
+
+      if (typeof MutationObserver !== "undefined" && document.body) {
+        const observer = new MutationObserver(() => {
+          if (scanTimer) clearTimeout(scanTimer);
+          scanTimer = setTimeout(attachExcelButtons_, 120);
+        });
+        observer.observe(document.body, { childList: true, subtree: true });
+      }
+    })();
+  </script>
 </body>
 </html>
